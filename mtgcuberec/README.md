@@ -1,4 +1,4 @@
-0# MTG Cube Recommendation Platform!
+0# MTG Cube Recommendation Platform!!
 
 A comprehensive platform for designing, drafting, and discovering Magic: The Gathering cubes with AI-powered recommendations and community features.
 
