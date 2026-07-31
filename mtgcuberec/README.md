@@ -1,10 +1,11 @@
-0# MTG Cube Recommendation Platform
+0# MTG Cube Recommendation Platform!
 
 A comprehensive platform for designing, drafting, and discovering Magic: The Gathering cubes with AI-powered recommendations and community features.
 
 ## Features
 
 ### For Cube Designers
+
 - **AI-Powered Recommendations**: Get intelligent card suggestions based on your cube's composition
 - **Cube Management**: Full CRUD operations for cubes, cards, and categories
 - **Maybeboard**: Track cards you're considering for your cube
@@ -13,6 +14,7 @@ A comprehensive platform for designing, drafting, and discovering Magic: The Gat
 - **Import/Export**: Support for popular cube formats
 
 ### For Draft Players
+
 - **Online Drafting**: Real-time multiplayer draft sessions
 - **Draft History**: Track all your drafts and performance
 - **Saved Decks**: Save and manage your favorite draft decks
@@ -20,6 +22,7 @@ A comprehensive platform for designing, drafting, and discovering Magic: The Gat
 - **Performance Tracking**: See which archetypes and strategies work best for you
 
 ### For Cube Explorers
+
 - **Cube Discovery**: Browse featured and popular cubes
 - **Primers & Guides**: Read detailed cube design philosophy and strategies
 - **Inspiration Boards**: Save cards and ideas for your own cube
@@ -209,27 +212,33 @@ See `prisma/schema.prisma` for the complete schema.
 ## Personas & User Stories
 
 ### Persona 1: Cube Designer (Alex)
+
 **Goal**: Create and maintain a high-quality cube with community feedback
 
 **User Stories**:
+
 - As Alex, I want to get AI recommendations for cards that fit my cube's themes
 - As Alex, I want to track which cards are performing well in drafts
 - As Alex, I want to share my cube design philosophy through primers
 - As Alex, I want to see analytics on color balance and mana curves
 
 ### Persona 2: Draft Player (Jordan)
+
 **Goal**: Participate in drafts and improve drafting skills
 
 **User Stories**:
+
 - As Jordan, I want to join draft sessions with friends
 - As Jordan, I want to see my draft history and win rates
 - As Jordan, I want to save my favorite draft decks
 - As Jordan, I want to track which archetypes I perform best with
 
 ### Persona 3: Cube Explorer (Sam)
+
 **Goal**: Find inspiration for creating their own cube
 
 **User Stories**:
+
 - As Sam, I want to browse popular and featured cubes
 - As Sam, I want to read primers about different cube archetypes
 - As Sam, I want to save interesting cards to an inspiration board
@@ -257,16 +266,19 @@ No passwords to remember or manage!
 ## Testing
 
 ### Unit Tests
+
 ```bash
 npm test
 ```
 
 ### E2E Tests
+
 ```bash
 npm run test:e2e
 ```
 
 ### Test Coverage
+
 ```bash
 npm run test:coverage
 ```
