@@ -1,0 +1,883 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String?            @unique
+  emailVerified     DateTime?
+  phone             String?            @unique
+  phoneVerified     DateTime?
+  name              String?
+  slug              String?            @unique
+  image             String?
+  role              UserRole           @default(USER)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  bio               String?
+  /// Moderation — set by admins. Non-null = action is active.
+  bannedAt          DateTime?          /// Full ban: cannot sign in / is rejected
+  hiddenAt          DateTime?          /// Hide user's profile from public listings
+  commentsHiddenAt  DateTime?          /// All comments by this user are suppressed
+  abuseFlaggedAt    DateTime?          /// Flagged for potential abuse (not necessarily actioned)
+  abuseNotes        String?            /// Admin notes on this user's abuse history
+  accounts               Account[]
+  bugReports             BugReport[]
+  comments               Comment[]
+  cubes                  Cube[]
+  draftSessions          DraftParticipant[]
+  createdDraftSessions   DraftSession[]
+  favorites              FavoriteCube[]
+  cardLists              CardList[]
+  inspirationBoards      InspirationBoard[]
+  playerStats            PlayerStats[]
+  savedDecks             SavedDeck[]
+  sessions               Session[]
+  @@index([email])
+  @@index([phone])
+  @@index([bannedAt])
+  @@index([abuseFlaggedAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Cube {
+  id            String           @id @default(cuid())
+  name          String
+  description   String?
+  size          Int              @default(360)
+  format        CubeFormat       @default(LEGACY)
+  powerLevel    PowerLevel       @default(UNPOWERED)
+  singleton     Boolean          @default(true)
+  visibility    Visibility       @default(PUBLIC)
+  budgetLimit   Decimal?         @db.Decimal(10, 2)
+  packSize      Int              @default(15)
+  numPacks      Int              @default(3)
+  ownerId       String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  slug          String?          @unique
+  coverImage    String?
+  featured      Boolean          @default(false)
+  featuredAt    DateTime?
+  /// Admin moderation: cube hidden from public listings by an admin
+  moderationHidden Boolean       @default(false)
+  moderationHiddenAt DateTime?
+  blog          BlogPost[]
+  categories    Category[]
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cards         CubeCard[]
+  tags          CubeTag[]
+  draftSessions DraftSession[]
+  favorites     FavoriteCube[]
+  maybeboard    MaybeboardCard[]
+  tokens        CubeToken[]
+  lists         CubeList[]         @relation("CubeLists")
+  playtests     PlaytestReport[]
+  primer        Primer?
+
+  @@index([ownerId])
+  @@index([visibility])
+  @@index([format])
+  @@index([powerLevel])
+  @@index([slug])
+  @@index([featured])
+}
+
+/// Admin-pinned Strapi article references shown on the homepage.
+model FeaturedArticle {
+  id          String   @id @default(cuid())
+  strapiId    String   @unique // Strapi numeric id (stringified)
+  title       String
+  slug        String
+  summary     String?
+  coverImage  String?
+  pinnedAt    DateTime @default(now())
+}
+
+model CubeCard {
+  id              String              @id @default(cuid())
+  cubeId          String
+  scryfallId      String
+  name            String
+  manaCost        String?
+  cmc             Float
+  colors          String[]
+  colorIdentity   String[]
+  type            String
+  oracleText      String?
+  rarity          String
+  set             String
+  collectorNumber String
+  imageUrl        String?
+  tags            String[]
+  notes           String?
+  position        Int                 @default(0)
+  addedAt         DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  power           String?
+  toughness       String?
+  categories      CubeCardCategory[]
+  cube            Cube                @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@unique([cubeId, scryfallId])
+  @@index([cubeId])
+  @@index([scryfallId])
+  @@index([name])
+}
+
+/// Join table for the many-to-many relationship between CubeCard and Category.
+model CubeCardCategory {
+  cubeCardId String
+  categoryId String
+  cubeCard   CubeCard @relation(fields: [cubeCardId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([cubeCardId, categoryId])
+  @@index([cubeCardId])
+  @@index([categoryId])
+}
+
+model MaybeboardCard {
+  id              String   @id @default(cuid())
+  cubeId          String
+  scryfallId      String
+  name            String
+  manaCost        String?
+  cmc             Float
+  colors          String[]
+  colorIdentity   String[]
+  type            String
+  oracleText      String?
+  rarity          String
+  set             String
+  collectorNumber String
+  imageUrl        String?
+  notes           String?
+  priority        Int      @default(0)
+  reason          String?
+  addedAt         DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  cube            Cube     @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@unique([cubeId, scryfallId])
+  @@index([cubeId])
+  @@index([scryfallId])
+}
+
+model CubeToken {
+  id              String   @id @default(cuid())
+  cubeId          String
+  scryfallId      String
+  name            String
+  manaCost        String?
+  cmc             Float
+  colors          String[]
+  colorIdentity   String[]
+  type            String
+  oracleText      String?
+  rarity          String
+  set             String
+  collectorNumber String
+  imageUrl        String?
+  addedAt         DateTime @default(now())
+  cube            Cube     @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@unique([cubeId, scryfallId])
+  @@index([cubeId])
+  @@index([scryfallId])
+}
+
+model Category {
+  id          String             @id @default(cuid())
+  cubeId      String
+  name        String
+  description String?
+  color       String?
+  icon        String?
+  position    Int                @default(0)
+  createdAt   DateTime           @default(now())
+  cube        Cube               @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+  cards       CubeCardCategory[]
+
+  @@unique([cubeId, name])
+  @@index([cubeId])
+}
+
+model CubeTag {
+  id        String   @id @default(cuid())
+  cubeId    String
+  name      String
+  createdAt DateTime @default(now())
+  cube      Cube     @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@unique([cubeId, name])
+  @@index([cubeId])
+  @@index([name])
+}
+
+model DraftSession {
+  id                  String             @id @default(cuid())
+  cubeId              String
+  /// The user who created this draft. Grants spectator access in AI-only drafts.
+  creatorId           String?
+  status              DraftStatus        @default(SETUP)
+  startedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  isPublic            Boolean            @default(false)
+  /// Draft configuration
+  totalPlayers        Int                @default(8)
+  humanPlayerCount    Int                @default(0)
+  cardsPerPack        Int                @default(15)
+  roundCount          Int                @default(3)
+  cardsSelectedPerTurn Int               @default(1)
+  cardsBurnedPerTurn  Int                @default(0)
+  passingDirection    String             @default("alternating") // "left" | "right" | "alternating"
+  randomSeed          String?
+  /// Minimum cards required in the mainboard when building a deck from this draft (optional)
+  deckSize            Int?
+  /// Progress tracking
+  currentRound        Int                @default(0)
+  currentTurn         Int                @default(0)
+  /// Snapshot of cube-entry IDs selected for this draft (preserves integrity if cube is edited)
+  snapshotCardIds     String[]
+  participants        DraftParticipant[]
+  packs               DraftPack[]
+  turnActions         DraftTurnAction[]
+  cube                Cube               @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+  creator             User?              @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([cubeId])
+  @@index([status])
+  @@index([isPublic])
+  @@index([creatorId])
+}
+
+model DraftParticipant {
+  id           String            @id @default(cuid())
+  sessionId    String
+  userId       String?
+  seatPosition Int
+  isAI         Boolean           @default(false)
+  aiStrategy   String            @default("random")
+  /// Deck-building strategy used to auto-build this AI participant's deck
+  deckStrategy String            @default("goodstuff-v1")
+  wins         Int               @default(0)
+  losses       Int               @default(0)
+  draws        Int               @default(0)
+  session      DraftSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user         User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  turnActions  DraftTurnAction[]
+  deck         SavedDeck?
+
+  @@unique([sessionId, seatPosition])
+  @@index([sessionId])
+  @@index([userId])
+}
+
+/// A single physical pack travelling around the table.
+model DraftPack {
+  id              String            @id @default(cuid())
+  sessionId       String
+  roundNumber     Int               /// 0-based round index
+  originSeat      Int               /// seat that opened this pack
+  currentSeat     Int?              /// null when pack is complete
+  status          DraftPackStatus   @default(UNOPENED)
+  version         Int               @default(0)  /// increments on every mutation for stale-pack detection
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  session         DraftSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  cards           DraftPackCard[]
+  turnActions     DraftTurnAction[]
+
+  @@index([sessionId])
+  @@index([sessionId, roundNumber])
+  @@index([sessionId, currentSeat])
+}
+
+/// One card slot inside a pack — each row is a unique cube-entry snapshot.
+model DraftPackCard {
+  id           String          @id @default(cuid())
+  packId       String
+  /// Cube-entry (CubeCard) ID — kept for integrity; the card snapshot below
+  /// means the draft is unaffected if the cube is later edited.
+  cubeCardId   String
+  /// Snapshot fields copied from CubeCard at draft creation time
+  scryfallId   String
+  name         String
+  imageUrl     String?
+  manaCost     String?
+  cmc          Float
+  colors       String[]
+  colorIdentity String[]
+  type         String
+  oracleText   String?
+  rarity       String
+  /// Slot key: unique within the draft (round-originalCardIndex)
+  slotKey      String
+  /// Current disposition
+  status       DraftCardStatus @default(IN_PACK)
+  /// Set to true when the originating CubeCard was removed from the cube after this draft was created.
+  /// The card record is kept for historical reference but flagged as no longer in the cube.
+  removedFromCube Boolean @default(false)
+  pack         DraftPack       @relation(fields: [packId], references: [id], onDelete: Cascade)
+
+  @@index([packId])
+  @@index([cubeCardId])
+}
+
+/// One resolved turn action — one per (pack, turn within that pack's life).
+model DraftTurnAction {
+  id            String           @id @default(cuid())
+  sessionId     String
+  packId        String
+  participantId String
+  round         Int
+  turnInPack    Int              /// 0-based turn index within this pack
+  packVersion   Int              /// version the client submitted against (stale-pack guard)
+  actionId      String           @unique /// client-generated idempotency key
+  pickedCardIds String[]         /// DraftPackCard.id values drafted
+  burnedCardIds String[]         /// DraftPackCard.id values burned
+  createdAt     DateTime         @default(now())
+  session       DraftSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  pack          DraftPack        @relation(fields: [packId], references: [id], onDelete: Cascade)
+  participant   DraftParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([packId])
+  @@index([participantId])
+}
+
+model SavedDeck {
+  id            String            @id @default(cuid())
+  userId        String
+  participantId String?           @unique
+  name          String
+  description   String?
+  mainboard     Json
+  sideboard     Json?
+  colors        String[]
+  archetype     String?
+  isFavorite    Boolean           @default(false)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  participant   DraftParticipant? @relation(fields: [participantId], references: [id])
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isFavorite])
+}
+
+model PlayerStats {
+  id              String   @id @default(cuid())
+  userId          String
+  cubeId          String?
+  totalDrafts     Int      @default(0)
+  totalGames      Int      @default(0)
+  wins            Int      @default(0)
+  losses          Int      @default(0)
+  draws           Int      @default(0)
+  colorStats      Json
+  archetypeStats  Json
+  mostPickedCards Json
+  bestCards       Json
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cubeId])
+  @@index([userId])
+}
+
+model Primer {
+  id         String     @id @default(cuid())
+  cubeId     String     @unique
+  title      String
+  content    String
+  sections   Json?
+  visibility Visibility @default(PUBLIC)
+  views      Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  cube       Cube       @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@index([visibility])
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  cubeId      String
+  title       String
+  content     String
+  tags        String[]
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  cube        Cube      @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+  comments    Comment[]
+
+  @@index([cubeId])
+  @@index([published])
+}
+
+model PlaytestReport {
+  id           String   @id @default(cuid())
+  cubeId       String
+  title        String
+  date         DateTime
+  participants String[]
+  decks        Json
+  results      Json
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  cube         Cube     @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+
+  @@index([cubeId])
+  @@index([date])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([userId])
+}
+
+model FavoriteCube {
+  id        String   @id @default(cuid())
+  userId    String
+  cubeId    String
+  createdAt DateTime @default(now())
+  cube      Cube     @relation(fields: [cubeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cubeId])
+  @@index([userId])
+  @@index([cubeId])
+}
+
+model InspirationBoard {
+  id          String            @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       InspirationItem[]
+
+  @@index([userId])
+}
+
+model InspirationItem {
+  id           String           @id @default(cuid())
+  boardId      String
+  scryfallId   String
+  cardName     String
+  sourceCubeId String?
+  notes        String?
+  category     String?
+  createdAt    DateTime         @default(now())
+  board        InspirationBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+  @@index([scryfallId])
+}
+
+model CardCache {
+  scryfallId      String   @id
+  /// Scryfall oracle_id — shared by all printings of the same card text
+  oracleId        String?
+  /// Scryfall illustration_id — shared by cards that share the same art (used to join art tags)
+  illustrationId  String?
+  name            String
+  manaCost        String?
+  cmc             Float
+  colors          String[]
+  colorIdentity   String[]
+  type            String
+  oracleText      String?
+  power           String?
+  toughness       String?
+  loyalty         String?
+  rarity          String
+  set             String
+  setName         String
+  collectorNumber String
+  imageUrl        String?
+  /// Small preview image stored in R2 (card-previews/<scryfallId>.jpg)
+  previewImageUrl String?
+  prices          Json?
+  legalities      Json?
+  /// Rulings from Scryfall bulk data (array of {source, published_at, comment})
+  rulings         Json?
+  /// Oracle tags from Scryfall Tagger (array of label strings)
+  oracleTags      Json?
+  /// Art tags from Scryfall Tagger (array of label strings)
+  artTags         Json?
+  cachedAt        DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([name])
+  @@index([set])
+  @@index([oracleId])
+  @@index([illustrationId])
+}
+
+model CubeAnalytics {
+  id                 String   @id @default(cuid())
+  cubeId             String   @unique
+  colorDistribution  Json
+  manaCurve          Json
+  typeDistribution   Json
+  rarityDistribution Json
+  avgCMC             Float
+  avgPower           Float?
+  avgToughness       Float?
+  updatedAt          DateTime @updatedAt
+
+  @@index([cubeId])
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum CubeFormat {
+  VINTAGE
+  LEGACY
+  MODERN
+  PIONEER
+  STANDARD
+  PEASANT
+  PAUPER
+  CUSTOM
+}
+
+enum PowerLevel {
+  POWERED
+  UNPOWERED
+  BUDGET
+  CASUAL
+}
+
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum DraftStatus {
+  SETUP
+  READY
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  CANCELLED
+  ERROR
+}
+
+enum DraftPackStatus {
+  UNOPENED
+  ACTIVE
+  COMPLETE
+}
+
+enum DraftCardStatus {
+  IN_PACK
+  DRAFTED
+  BURNED
+}
+
+/// A curated or auto-generated card list.
+/// Lists are organised by folder (e.g. "shared", "tribal", "staples").
+/// listType values:
+///   'list'        — regular card list
+///   'package'     — curated bundle for one-click cube import (e.g. Shocklands)
+///   'interaction' — named card interaction/combo (replaces CardInteraction)
+model CardList {
+  id           String         @id @default(cuid())
+  name         String
+  description  String?
+  /// Organisational folder path, e.g. "shared", "tribal/elves"
+  folder       String         @default("shared")
+  /// How the list was created: 'manual' | 'generated'
+  source       String         @default("manual")
+  /// Key of the generator function used (null for manual lists)
+  generatorKey String?
+  /// 'list' | 'package' | 'interaction'
+  listType     String         @default("list")
+  /// Package-only: top-level group for browse-page navigation (e.g. "Lands", "Strategies")
+  group        String?
+  /// Interaction-only: 'combo' | 'synergy' | 'infinite' | 'lock' | 'other'
+  category     String?
+  /// Freeform tags for filtering (packages and interactions)
+  tags         String[]
+  visibility   Visibility     @default(PUBLIC)
+  ownerId      String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  owner        User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  items        CardListItem[]
+
+  @@index([ownerId])
+  @@index([folder])
+  @@index([visibility])
+  @@index([listType])
+  @@index([group])
+  @@index([category])
+}
+
+/// One card entry inside a CardList, ordered by position.
+model CardListItem {
+  id         String   @id @default(cuid())
+  listId     String
+  scryfallId String
+  name       String
+  /// Arbitrary per-card metadata (e.g. cubeCount, rank, notes)
+  meta       Json?
+  /// Interaction-only: role label for this card, e.g. "enabler", "payoff"
+  role       String?
+  position   Int      @default(0)
+  list       CardList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, scryfallId])
+  @@index([listId])
+  @@index([scryfallId])
+}
+
+
+// ── Cube custom lists ─────────────────────────────────────────────────────────
+
+/// A custom card board/list belonging to a cube (e.g. "Watchlist", "Sideboard Ideas").
+model CubeList {
+  id          String          @id @default(cuid())
+  cubeId      String
+  name        String
+  description String?
+  /// PUBLIC = anyone can see it; PRIVATE = owner only
+  visibility  Visibility      @default(PUBLIC)
+  position    Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  cube        Cube            @relation("CubeLists", fields: [cubeId], references: [id], onDelete: Cascade)
+  cards       CubeListCard[]
+
+  @@index([cubeId])
+  @@index([visibility])
+}
+
+/// One card entry inside a CubeList.
+model CubeListCard {
+  id              String   @id @default(cuid())
+  listId          String
+  cubeId          String
+  scryfallId      String
+  name            String
+  manaCost        String?
+  cmc             Float
+  colors          String[]
+  colorIdentity   String[]
+  type            String
+  oracleText      String?
+  rarity          String
+  set             String
+  collectorNumber String
+  imageUrl        String?
+  notes           String?
+  position        Int      @default(0)
+  addedAt         DateTime @default(now())
+  list            CubeList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, scryfallId])
+  @@index([listId])
+  @@index([scryfallId])
+}
+
+// ── Bug reports ───────────────────────────────────────────────────────────────
+
+/// A bug report submitted by a user or anonymous visitor.
+model BugReport {
+  id              String          @id @default(cuid())
+  title           String
+  description     String
+  status          BugReportStatus @default(OPEN)
+  /// Auth context
+  reporterUserId  String?
+  reporterName    String?
+  reporterEmail   String?
+  /// Page context
+  url             String?
+  pathname        String?
+  /// Session snapshot stored as JSON
+  sessionSnapshot Json?
+  /// Optional follow-up contact info provided by reporter
+  /// 'email' | 'sms' | null
+  contactMethod   String?
+  contactEmail    String?
+  contactPhone    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  reporter        User?           @relation(fields: [reporterUserId], references: [id], onDelete: SetNull)
+  messages        BugReportMessage[]
+
+  @@index([status])
+  @@index([reporterUserId])
+  @@index([createdAt])
+}
+
+model BugReportMessage {
+  id          String    @id @default(cuid())
+  bugReportId String
+  body        String
+  fromAdmin   Boolean   @default(true)
+  sentAt      DateTime  @default(now())
+  bugReport   BugReport @relation(fields: [bugReportId], references: [id], onDelete: Cascade)
+
+  @@index([bugReportId])
+}
+
+enum BugReportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  WONT_FIX
+}
+
+
+/// A feature request submitted via the AI-assisted feature request page.
+model FeatureRequest {
+  id           String               @id @default(cuid())
+  summary      String
+  messages     Json
+  status       FeatureRequestStatus @default(NEW)
+  /// Optional contact details provided by the requester
+  requesterName  String?
+  requesterEmail String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum FeatureRequestStatus {
+  NEW
+  UNDER_REVIEW
+  PLANNED
+  DONE
+  WONT_DO
+}
+
+// ── App settings ──────────────────────────────────────────────────────────────
+
+/// Generic key-value store for admin-controlled site settings.
+/// Keys are stable strings (e.g. "activeGeneratorKey:top-cube-cards").
+/// Values are JSON so they can hold any shape.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+// ── Strategy management ───────────────────────────────────────────────────────
+
+/// Admin-controlled flags for each registered strategy version.
+/// One row per strategy key (e.g. "budget-v1").
+model StrategyConfig {
+  /// The strategy key — matches the `name` field in the registry.
+  key         String  @id
+  /// The strategy type — 'draft' | 'deck' | 'cube' | 'replacement'.
+  strategyType String
+  /// Family name without version (e.g. "budget").
+  family      String
+  /// Whether this version is the active default within its family.
+  isDefault   Boolean @default(false)
+  /// Whether this version is enabled for use in the application.
+  /// Disabled versions are hidden from users but remain in the registry.
+  isEnabled   Boolean @default(true)
+
+  @@index([strategyType])
+  @@index([family])
+  @@map("strategy_configs")
+}
+
+/// A saved test case for A/B comparing strategy versions.
+/// Stores the input snapshot and the ranked results for each version tested.
+model StrategyTest {
+  id           String   @id @default(cuid())
+  /// Human-readable name for this test case.
+  name         String
+  /// Optional notes about what this test is checking.
+  description  String?
+  /// The strategy type this test applies to.
+  strategyType String
+  /// The family this test applies to (e.g. "budget").
+  family       String
+  /// Serialised input — shape depends on strategyType.
+  /// For 'replacement': { target: ReplacementCard, cubeCards: ReplacementCard[], candidates: ReplacementCard[] }
+  input        Json
+  /// Array of per-version results, recorded each time the test is run.
+  /// Shape: Array<{ strategyKey: string; ranAt: string; results: Array<{ scryfallId, name, rank }> }>
+  runs         Json     @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([strategyType, family])
+  @@map("strategy_tests")
+}
