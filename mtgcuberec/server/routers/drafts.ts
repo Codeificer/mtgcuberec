@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/trpc';
+import { trackEvent } from '@/lib/plunk';
 import {
   createDraftSessionSchema,
   submitTurnActionSchema,
@@ -397,6 +398,15 @@ export const draftsRouter = createTRPCRouter({
 
       return sess;
     });
+
+    // Fire Plunk event — fire-and-forget
+    const creatorEmail = ctx.session.user.email;
+    if (creatorEmail) {
+      void trackEvent('draft-started', creatorEmail, {
+        cubeName: cube.name,
+        draftId: session.id,
+      }).catch((err) => console.error('[Plunk] draft-started event failed:', err));
+    }
 
     return { id: session.id };
   }),

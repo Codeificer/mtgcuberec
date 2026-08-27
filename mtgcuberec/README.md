@@ -1,4 +1,4 @@
-0# MTG Cube Recommendation Platform!!
+# MTG Cube Recommendation Platform
 
 A comprehensive platform for designing, drafting, and discovering Magic: The Gathering cubes with AI-powered recommendations and community features.
 
@@ -43,11 +43,8 @@ A comprehensive platform for designing, drafting, and discovering Magic: The Gat
 
 ## Prerequisites
 
-- Node.js 18+ and npm
-- PostgreSQL database
-- Redis instance (or Upstash account)
-- Email service (Resend, SendGrid, etc.) for OTP
-- SMS service (Twilio, etc.) for SMS OTP (optional)
+- Node.js 20+ and npm 10+
+- Docker and Docker Compose (for local PostgreSQL, Redis, and Plunk)
 
 ## Getting Started
 
@@ -58,67 +55,74 @@ git clone <repository-url>
 cd mtgcuberec
 ```
 
-### 2. Install dependencies
+### 2. Start backing services
+
+The `docker-compose.yml` spins up PostgreSQL, Redis, and the Plunk email service. No manual database install required.
+
+```bash
+docker compose up -d
+```
+
+Services started:
+
+| Service | Container | Default URL |
+|---|---|---|
+| PostgreSQL (app) | `mtgcuberec-postgres` | `localhost:5432` |
+| Redis | `mtgcuberec-redis` | `localhost:6379` |
+| Plunk dashboard | `mtgcuberec-plunk` | http://localhost:8080 |
+| Plunk API | `mtgcuberec-plunk` | http://localhost:8081 |
+
+After first boot, visit http://localhost:8080 to create your Plunk admin account, then copy the API key from **Settings → API Keys**.
+
+### 3. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Set up environment variables
-
-Copy the example environment file:
+### 4. Set up environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and fill in your values:
+Then edit `.env`. The minimum values needed for local development are:
 
 ```env
-# Database
-DATABASE_URL="postgresql://user:password@localhost:5432/mtgcuberec"
+# Database — matches docker-compose defaults
+DATABASE_URL="postgresql://mtgcuberec:mtgcuberec_dev_password@localhost:5432/mtgcuberec"
 
-# Redis (Upstash or local)
+# Redis — matches docker-compose defaults
 REDIS_URL="redis://localhost:6379"
 
 # NextAuth
 NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="your-secret-key-here"
+NEXTAUTH_SECRET=""   # generate with: openssl rand -base64 32
 
-# Email Provider (for OTP)
-EMAIL_SERVER="smtp://user:pass@smtp.example.com:587"
-EMAIL_FROM="noreply@example.com"
-
-# SMS Provider (Twilio for OTP)
-TWILIO_ACCOUNT_SID="your-twilio-sid"
-TWILIO_AUTH_TOKEN="your-twilio-token"
-TWILIO_PHONE_NUMBER="+1234567890"
-
-# Scryfall API (optional rate limiting)
-SCRYFALL_API_KEY=""
+# Plunk (transactional email) — copy API key from http://localhost:8080
+PLUNK_API_URL="http://localhost:8081"
+PLUNK_SECRET_API_KEY=""
+NEXT_PUBLIC_PLUNK_URL="http://localhost:8080"
+# AWS SES credentials for the Plunk container
+PLUNK_AWS_ACCESS_KEY_ID=""
+PLUNK_AWS_SECRET_ACCESS_KEY=""
 ```
 
-### 4. Set up the database
+See [`.env.example`](.env.example) for the full list of optional variables (Sentry, OpenAI, Umami, R2, TCGPlayer affiliate, etc.).
 
-Run Prisma migrations:
+### 5. Run database migrations
 
 ```bash
-npx prisma migrate dev
+npm run db:migrate
 ```
 
-Generate Prisma Client:
+### 6. (Optional) Seed the database
 
 ```bash
-npx prisma generate
+npm run db:seed
 ```
 
-### 5. Seed the database (optional)
-
-```bash
-npm run seed
-```
-
-### 6. Run the development server
+### 7. Start the development server
 
 ```bash
 npm run dev
@@ -163,16 +167,27 @@ mtgcuberec/
 
 ## Available Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run format` - Format code with Prettier
-- `npm test` - Run Jest tests
-- `npm run test:e2e` - Run Playwright E2E tests
-- `npm run db:push` - Push schema changes to database
-- `npm run db:studio` - Open Prisma Studio
-- `npm run seed` - Seed database with sample data
+| Script | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production |
+| `npm start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm run lint:fix` | Auto-fix ESLint issues |
+| `npm run format` | Format with Prettier |
+| `npm run type-check` | TypeScript type check |
+| `npm test` | Run Jest tests |
+| `npm run test:unit` | Unit tests only |
+| `npm run test:integration` | Integration tests only |
+| `npm run test:e2e` | Playwright E2E tests |
+| `npm run test:coverage` | Jest with coverage report |
+| `npm run db:migrate` | Run Prisma migrations (dev) |
+| `npm run db:migrate:deploy` | Run Prisma migrations (production) |
+| `npm run db:generate` | Regenerate Prisma Client |
+| `npm run db:push` | Push schema changes without migration |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run db:seed` | Seed database with sample data |
+| `npm run storybook` | Start Storybook on port 6006 |
 
 ## Database Schema
 
@@ -285,19 +300,50 @@ npm run test:coverage
 
 ## Deployment
 
-### Vercel (Recommended)
+### Docker (production image)
 
-1. Push your code to GitHub
-2. Import project in Vercel
-3. Add environment variables
-4. Deploy
-
-### Docker
+A multi-stage `Dockerfile` is included. Build and run the production image:
 
 ```bash
+# Build
 docker build -t mtgcuberec .
-docker run -p 3000:3000 mtgcuberec
+
+# Run (pass all required env vars)
+docker run -p 3000:3000 \
+  -e DATABASE_URL="postgresql://..." \
+  -e REDIS_URL="redis://..." \
+  -e NEXTAUTH_URL="https://yourdomain.com" \
+  -e NEXTAUTH_SECRET="..." \
+  mtgcuberec
 ```
+
+Run migrations before (or on) first boot:
+
+```bash
+docker run --rm \
+  -e DATABASE_URL="postgresql://..." \
+  mtgcuberec npx prisma migrate deploy
+```
+
+### Docker Compose (local dev only)
+
+```bash
+# Start all backing services (postgres, redis, plunk)
+docker compose up -d
+
+# Stop and remove containers
+docker compose down
+
+# Stop and remove containers + volumes (wipes all data)
+docker compose down -v
+```
+
+### Vercel
+
+1. Push your code to GitHub
+2. Import the project in Vercel
+3. Add all environment variables from `.env.example`
+4. Deploy — Vercel runs `next build` automatically
 
 ## License
 

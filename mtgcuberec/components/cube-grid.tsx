@@ -36,6 +36,8 @@ export type CubeGridItem = {
   updatedAt?: Date | string | null;
   owner?: { id?: string | null; name?: string | null; slug?: string | null } | null;
   _count?: { favorites?: number; cards?: number } | null;
+  /** Card images used as carousel fallback when no coverImage is set */
+  cards?: { imageUrl: string | null; isKeyCard?: boolean; name?: string }[] | null;
 };
 
 /** A single tab configuration for the tabs bar */

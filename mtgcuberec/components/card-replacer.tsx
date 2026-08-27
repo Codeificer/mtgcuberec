@@ -125,6 +125,12 @@ const STRATEGY_META: Record<string, { label: string; description: string; icon: 
     icon: <DollarSign className="h-3.5 w-3.5" />,
     color: 'border-green-400 bg-green-50 text-green-900 dark:bg-green-900/20 dark:text-green-200 dark:border-green-700',
   },
+  'budget-v3': {
+    label: 'Cheaper Option v3',
+    description: 'Cheaper cards with matching mana value, card type, and subtype, including alternate printings.',
+    icon: <DollarSign className="h-3.5 w-3.5" />,
+    color: 'border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-900/20 dark:text-emerald-200 dark:border-emerald-700',
+  },
   'recolor-v1': {
     label: 'Different Color',
     description: 'Same card type and CMC in a different colour — e.g. a 4-mana blue Planeswalker → 4-mana white Planeswalker.',
@@ -230,6 +236,7 @@ const ALL_SORT_OPTIONS: SortOption[] = [
 const STRATEGY_SORT_KEYS: Record<string, SortKey[]> = {
   'upgrade-v1': ['score', 'name', 'cmc', 'rarity', 'price'],
   'budget-v1':  ['score', 'price', 'name', 'cmc', 'rarity'],
+  'budget-v3':  ['score', 'price', 'name', 'cmc', 'rarity'],
   'recolor-v1': ['score', 'color', 'cmc', 'name', 'rarity', 'price'],
   'synergy-v1': ['score', 'name', 'cmc', 'rarity', 'price', 'color'],
 };

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/trpc';
+import { upsertContact, trackEvent } from '@/lib/plunk';
 import { resolveCubeStrategy, listCubeStrategies } from '@/lib/strategies/cube-strategies';
 import {
   resolveReplacementStrategy,
@@ -73,6 +74,15 @@ export const cubesRouter = createTRPCRouter({
 
     // Invalidate user's cubes cache
     await cache.del(cacheKeys.userCubes(ctx.session.user.id));
+
+    // Fire Plunk event — fire-and-forget so errors never block the response
+    const ownerEmail = ctx.session.user.email;
+    if (ownerEmail) {
+      void trackEvent('cube-created', ownerEmail, {
+        cubeName: cube.name,
+        ownerName: cube.owner?.name ?? ctx.session.user.name ?? '',
+      }).catch((err) => console.error('[Plunk] cube-created event failed:', err));
+    }
 
     return cube;
   }),
@@ -181,6 +191,12 @@ export const cubesRouter = createTRPCRouter({
             maybeboard: true,
             favorites: true,
           },
+        },
+        cards: {
+          where: { imageUrl: { not: null } },
+          select: { imageUrl: true, isKeyCard: true, name: true },
+          orderBy: [{ isKeyCard: 'desc' }, { position: 'asc' }],
+          take: 8,
         },
       },
       orderBy: { updatedAt: 'desc' },
@@ -908,9 +924,9 @@ export const cubesRouter = createTRPCRouter({
           },
           cards: {
             where: { imageUrl: { not: null } },
-            select: { imageUrl: true },
-            take: 4,
-            orderBy: { position: 'asc' },
+            select: { imageUrl: true, isKeyCard: true, name: true },
+            orderBy: [{ isKeyCard: 'desc' }, { position: 'asc' }],
+            take: 8,
           },
         },
         orderBy:
@@ -929,6 +945,64 @@ export const cubesRouter = createTRPCRouter({
       totalPages: Math.ceil(total / pageSize),
     };
   }),
+
+  /**
+   * Get key cards for a cube (public — used by the cube card carousel)
+   */
+  getKeyCards: publicProcedure.input(idSchema).query(async ({ ctx, input }) => {
+    const cubeId = await resolveCubeId(ctx.db, input.id);
+    const cards = await ctx.db.cubeCard.findMany({
+      where: { cubeId, imageUrl: { not: null } },
+      select: { id: true, name: true, imageUrl: true, isKeyCard: true, position: true },
+      orderBy: [{ isKeyCard: 'desc' }, { position: 'asc' }],
+      take: 20,
+    });
+    return cards;
+  }),
+
+  /**
+   * Set key cards for a cube (owner only). Replaces the full set.
+   * Pass an array of CubeCard IDs that should be flagged as key cards.
+   */
+  setKeyCards: protectedProcedure
+    .input(
+      z.object({
+        cubeId: z.string().cuid(),
+        cardIds: z.array(z.string().cuid()).max(8),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // Ownership check
+      const cube = await ctx.db.cube.findUnique({
+        where: { id: input.cubeId },
+        select: { ownerId: true },
+      });
+      if (!cube) throw new TRPCError({ code: 'NOT_FOUND', message: 'Cube not found' });
+      if (cube.ownerId !== ctx.session.user.id)
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Not your cube' });
+
+      // Clear all then set the selected ones in a transaction
+      await ctx.db.$transaction([
+        ctx.db.cubeCard.updateMany({
+          where: { cubeId: input.cubeId },
+          data: { isKeyCard: false },
+        }),
+        ...(input.cardIds.length > 0
+          ? [
+              ctx.db.cubeCard.updateMany({
+                where: { cubeId: input.cubeId, id: { in: input.cardIds } },
+                data: { isKeyCard: true },
+              }),
+            ]
+          : []),
+      ]);
+
+      // Bust cache
+      await cache.del(cacheKeys.cube(input.cubeId));
+      await cache.del(cacheKeys.cubeCards(input.cubeId));
+
+      return { success: true };
+    }),
 
   /**
    * Toggle favorite
@@ -974,6 +1048,30 @@ export const cubesRouter = createTRPCRouter({
         },
       });
       await cache.del(cacheKeys.cube(cubeId));
+
+      // Notify the cube owner via Plunk — fire-and-forget
+      const favedByEmail = ctx.session.user.email;
+      if (favedByEmail) {
+        void ctx.db.cube
+          .findUnique({
+            where: { id: cubeId },
+            select: { name: true, owner: { select: { email: true, name: true } } },
+          })
+          .then((cubeData) => {
+            if (!cubeData?.owner?.email) return;
+            const ownerEmail = cubeData.owner.email;
+            return upsertContact(ownerEmail)
+              .then(() =>
+                trackEvent('cube-favorited', ownerEmail, {
+                  cubeName: cubeData.name,
+                  ownerName: cubeData.owner?.name ?? '',
+                  favedBy: ctx.session.user.name ?? favedByEmail,
+                })
+              );
+          })
+          .catch((err) => console.error('[Plunk] cube-favorited event failed:', err));
+      }
+
       return { favorited: true };
     }
   }),

@@ -157,6 +157,8 @@ model CubeCard {
   updatedAt       DateTime            @updatedAt
   power           String?
   toughness       String?
+  /// Cube owner has marked this card as a "key card" to feature on the cube card thumbnail
+  isKeyCard       Boolean             @default(false)
   categories      CubeCardCategory[]
   cube            Cube                @relation(fields: [cubeId], references: [id], onDelete: Cascade)
 
@@ -164,6 +166,7 @@ model CubeCard {
   @@index([cubeId])
   @@index([scryfallId])
   @@index([name])
+  @@index([cubeId, isKeyCard])
 }
 
 /// Join table for the many-to-many relationship between CubeCard and Category.

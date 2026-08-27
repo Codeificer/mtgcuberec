@@ -9,6 +9,7 @@ import { analyticsRouter } from '@/server/routers/analytics';
 import { nodebbRouter } from '@/server/routers/nodebb';
 import { adminRouter } from '@/server/routers/admin';
 import { listsRouter } from '@/server/routers/lists';
+import { emailRouter } from '@/server/routers/email';
 
 /**
  * This is the primary router for your server.
@@ -27,6 +28,7 @@ export const appRouter = createTRPCRouter({
   nodebb: nodebbRouter,
   admin: adminRouter,
   lists: listsRouter,
+  email: emailRouter,
 });
 
 // export type definition of API

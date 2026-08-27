@@ -58,5 +58,3 @@ dist
 Dockerfile
 .dockerignore
 docker-compose.yml
-
-# Made with Bob

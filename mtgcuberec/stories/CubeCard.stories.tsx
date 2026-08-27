@@ -16,7 +16,8 @@ const CUBE_WITH_DESC = {
   id: 'mock-1',
   slug: null,
   name: 'The Vintage Cube',
-  description: 'A powerful cube featuring the best cards Magic has to offer, from Black Lotus to Jace, the Mind Sculptor.',
+  description:
+    'A powerful cube featuring the best cards Magic has to offer, from Black Lotus to Jace, the Mind Sculptor.',
   coverImage: null,
   format: 'Vintage',
   powerLevel: 'Powered',
@@ -34,7 +35,7 @@ const CUBE_NO_DESC = {
   format: 'Legacy',
   powerLevel: 'Unpowered',
   size: 360,
-  owner: { id: 'owner-2', name: 'Bob Builder', slug: 'bob-builder' },
+  owner: { id: 'owner-2', name: 'Card Builder', slug: 'card-builder' },
   _count: { favorites: 7, cards: 360 },
 };
 
@@ -52,17 +53,27 @@ export const Condensed: Story = {
 
 export const CondensedGrid: Story = {
   render: () => (
-    <div className="grid grid-cols-3 gap-4 max-w-3xl">
+    <div className="grid max-w-3xl grid-cols-3 gap-4">
       <CubeCard cube={CUBE_WITH_DESC} variant="condensed" />
       <CubeCard cube={CUBE_NO_DESC} variant="condensed" />
-      <CubeCard cube={{ ...CUBE_WITH_DESC, id: 'mock-3', name: 'Powered Cube', format: 'Modern', powerLevel: 'Powered', size: 450 }} variant="condensed" />
+      <CubeCard
+        cube={{
+          ...CUBE_WITH_DESC,
+          id: 'mock-3',
+          name: 'Powered Cube',
+          format: 'Modern',
+          powerLevel: 'Powered',
+          size: 450,
+        }}
+        variant="condensed"
+      />
     </div>
   ),
 };
 
 export const ExpandedGrid: Story = {
   render: () => (
-    <div className="grid grid-cols-2 gap-4 max-w-2xl">
+    <div className="grid max-w-2xl grid-cols-2 gap-4">
       <CubeCard cube={CUBE_WITH_DESC} variant="expanded" />
       <CubeCard cube={CUBE_NO_DESC} variant="expanded" />
     </div>

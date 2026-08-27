@@ -24,6 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { CardSearch } from '@/components/card-search';
 import { CardImageCropper } from '@/components/card-image-cropper';
+import { useToast } from '@/hooks/use-toast';
+import { Check, X, GalleryHorizontalEnd } from 'lucide-react';
 
 const updateCubeSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -53,15 +55,58 @@ export default function EditCubePage() {
   const params = useParams();
   const router = useRouter();
   const cubeId = params.id as string;
+  const { toast } = useToast();
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState('');
-  const [coverTab, setCoverTab] = useState<'upload' | 'card'>('upload');
+  const [coverTab, setCoverTab] = useState<'upload' | 'card' | 'carousel'>('upload');
   const [cropImageUrl, setCropImageUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: cube, isLoading } = trpc.cubes.getById.useQuery({ id: cubeId });
+
+  // ── Carousel / key-card state ─────────────────────────────────────────────
+  const [selectedKeyIds, setSelectedKeyIds] = useState<Set<string>>(new Set());
+  // Track whether we've done the one-time initial tab selection
+  const tabInitialised = useRef(false);
+
+  // Always fetch key cards — needed both for the carousel UI and to determine
+  // the correct initial tab when the cube loads.
+  const { data: keyCardsData, isLoading: keyCardsLoading } = trpc.cubes.getKeyCards.useQuery(
+    { id: cubeId }
+  );
+
+  // Pre-seed key-card selection and set the initial tab once both the cube
+  // and its key cards have loaded.
+  useEffect(() => {
+    if (!keyCardsData || tabInitialised.current) return;
+    tabInitialised.current = true;
+
+    setSelectedKeyIds(new Set(keyCardsData.filter((c) => c.isKeyCard).map((c) => c.id)));
+
+    // Only auto-select the carousel tab when there's no cover image and at
+    // least one key card has been saved — otherwise leave the default 'upload'.
+    const hasSavedCoverImage = !!(cube as any)?.coverImage;
+    const hasKeyCards = keyCardsData.some((c) => c.isKeyCard);
+    if (!hasSavedCoverImage && hasKeyCards) {
+      setCoverTab('carousel');
+    }
+  }, [keyCardsData, cube]);
+
+  const setKeyCardsMutation = trpc.cubes.setKeyCards.useMutation({
+    onSuccess: () => toast({ title: 'Key cards saved' }),
+    onError: (err) => toast({ title: 'Error', description: err.message, variant: 'destructive' }),
+  });
+
+  function toggleKeyCard(id: string) {
+    setSelectedKeyIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 8) next.add(id);
+      return next;
+    });
+  }
 
   const form = useForm<UpdateCubeForm>({
     resolver: zodResolver(updateCubeSchema),
@@ -85,6 +130,11 @@ export default function EditCubePage() {
   const savedCoverImage = (cube as any)?.coverImage as string | null | undefined;
   // Use the real CUID from the loaded cube — params.id may be a slug
   const realCubeId = (cube as any)?.id as string | undefined;
+
+  function saveKeyCards() {
+    const realId = realCubeId ?? cubeId;
+    setKeyCardsMutation.mutate({ cubeId: realId, cardIds: Array.from(selectedKeyIds) });
+  }
 
   useEffect(() => {
     if (savedCoverImage) {
@@ -261,6 +311,14 @@ export default function EditCubePage() {
                     >
                       Pick from Card
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setCoverTab('carousel')}
+                      className={`flex items-center gap-1 rounded px-3 py-1 text-xs font-medium transition-colors ${coverTab === 'carousel' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+                    >
+                      <GalleryHorizontalEnd className="h-3 w-3" />
+                      Card Carousel
+                    </button>
                   </div>
 
                   {coverTab === 'upload' && (
@@ -294,6 +352,13 @@ export default function EditCubePage() {
                       Search for a card and click it to use its art as the cover image.
                     </p>
                   )}
+
+                  {coverTab === 'carousel' && (
+                    <p className="text-xs text-muted-foreground">
+                      Select up to 8 cards from your cube to rotate in the carousel. Key cards
+                      appear first.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -315,6 +380,119 @@ export default function EditCubePage() {
                     <CardSearch
                       onCardSelect={(card) => {
                         if (card.imageUrl) setCropImageUrl(card.imageUrl);
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* ── Card Carousel tab ────────────────────────────────────────── */}
+              {coverTab === 'carousel' && (
+                <div className="mt-3 space-y-4 rounded-md border bg-muted/30 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">
+                      Key Cards{' '}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        ({selectedKeyIds.size} / 8 selected)
+                      </span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {selectedKeyIds.size > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-muted-foreground"
+                          onClick={() => setSelectedKeyIds(new Set())}
+                        >
+                          <X className="mr-1 h-3 w-3" />
+                          Clear all
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-7 px-3 text-xs"
+                        disabled={setKeyCardsMutation.isLoading}
+                        onClick={saveKeyCards}
+                      >
+                        <Check className="mr-1.5 h-3 w-3" />
+                        {setKeyCardsMutation.isLoading ? 'Saving…' : 'Save Key Cards'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Currently selected key cards preview strip */}
+                  {selectedKeyIds.size > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {(keyCardsData ?? [])
+                        .filter((c) => selectedKeyIds.has(c.id))
+                        .map((card) => (
+                          <div key={card.id} className="group relative">
+                            {card.imageUrl && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={card.imageUrl}
+                                alt={card.name}
+                                width={60}
+                                height={84}
+                                className="rounded border-2 border-primary object-cover shadow"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => toggleKeyCard(card.id)}
+                              className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-white opacity-0 transition group-hover:opacity-100"
+                              title={`Remove ${card.name}`}
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
+                  {/* Card search — static mode against the cube's card list */}
+                  {keyCardsLoading ? (
+                    <div className="space-y-2">
+                      {[...Array(3)].map((_, i) => (
+                        <Skeleton key={i} className="h-12 w-full" />
+                      ))}
+                    </div>
+                  ) : !keyCardsData?.length ? (
+                    <p className="py-4 text-center text-sm text-muted-foreground">
+                      Add cards to your cube first, then come back to pick key cards for the
+                      carousel.
+                    </p>
+                  ) : (
+                    <CardSearch
+                      staticCards={keyCardsData.map((c) => ({
+                        scryfallId: c.id, // use cubeCard id as the key for selection tracking
+                        name: c.name,
+                        imageUrl: c.imageUrl,
+                        // Fields CardSearch expects
+                        manaCost: null,
+                        cmc: 0,
+                        colors: [],
+                        colorIdentity: [],
+                        type: '',
+                        oracleText: null,
+                        rarity: 'common',
+                        set: '',
+                        collectorNumber: '',
+                      }))}
+                      staticLoading={keyCardsLoading}
+                      selectedCards={
+                        new Set(
+                          (keyCardsData ?? [])
+                            .filter((c) => selectedKeyIds.has(c.id))
+                            .map((c) => c.id)
+                        )
+                      }
+                      onCardSelect={(card) => {
+                        // card.scryfallId is the cubeCard id in this static context
+                        const cubeCardId = card.scryfallId as string;
+                        toggleKeyCard(cubeCardId);
                       }}
                     />
                   )}

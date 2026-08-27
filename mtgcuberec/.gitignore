@@ -60,8 +60,6 @@ Thumbs.db
 /playwright-report/
 /playwright/.cache/
 
-# Made with Bob
-
 # Scryfall bulk data files (large, generated)
 /data/scryfall-bulk.json
 /data/scryfall-bulk.meta.json

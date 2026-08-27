@@ -5,6 +5,7 @@ This guide explains how phone number authentication works in the MTG Cube Recomm
 ## Overview
 
 The application supports two authentication methods:
+
 1. **Email OTP** - Using NextAuth's built-in email provider
 2. **Phone SMS OTP** - Custom implementation using Twilio and NextAuth credentials provider
 
@@ -113,12 +114,14 @@ See `TWILIO-SETUP.md` for detailed instructions.
 ### 3. Redis Setup
 
 **Local Development:**
+
 ```bash
 # Redis runs in-memory automatically
 # No additional setup needed
 ```
 
 **Production:**
+
 ```bash
 # Use Upstash Redis
 # 1. Create account at https://upstash.com
@@ -142,6 +145,7 @@ model User {
 ```
 
 Run migration:
+
 ```bash
 npx prisma migrate dev
 ```
@@ -192,6 +196,7 @@ if (result?.ok) {
 ### Local Testing
 
 1. Start the development server:
+
 ```bash
 npm run dev
 ```
@@ -214,6 +219,7 @@ npm run dev
 ### "Invalid email address format" Error
 
 This error occurs when trying to use the email provider with a phone number. Make sure you're using the correct authentication method:
+
 - Use `signIn('email', { email })` for email
 - Use `trpc.auth.sendSMSOTP` + `signIn('sms-otp', { phone, otp })` for SMS
 
@@ -234,10 +240,12 @@ This error occurs when trying to use the email provider with a phone number. Mak
 ### Redis Connection Issues
 
 **Local:**
+
 - In-memory cache is used automatically
 - No Redis server needed
 
 **Production:**
+
 - Verify UPSTASH_REDIS_REST_URL is correct
 - Check Upstash dashboard for connection status
 - Ensure REST API is enabled
@@ -247,9 +255,11 @@ This error occurs when trying to use the email provider with a phone number. Mak
 ### tRPC Endpoints
 
 #### `auth.sendSMSOTP`
+
 Sends OTP via SMS to the provided phone number.
 
 **Input:**
+
 ```typescript
 {
   phone: string; // E.164 format: +1234567890
@@ -257,6 +267,7 @@ Sends OTP via SMS to the provided phone number.
 ```
 
 **Output:**
+
 ```typescript
 {
   success: boolean;
@@ -265,9 +276,11 @@ Sends OTP via SMS to the provided phone number.
 ```
 
 #### `auth.validatePhone`
+
 Validates phone number format.
 
 **Input:**
+
 ```typescript
 {
   phone: string;
@@ -275,6 +288,7 @@ Validates phone number format.
 ```
 
 **Output:**
+
 ```typescript
 {
   valid: boolean;
@@ -285,9 +299,11 @@ Validates phone number format.
 ### NextAuth Providers
 
 #### `sms-otp` (Credentials Provider)
+
 Custom provider for SMS OTP authentication.
 
 **Credentials:**
+
 ```typescript
 {
   phone: string;
@@ -296,9 +312,11 @@ Custom provider for SMS OTP authentication.
 ```
 
 #### `email` (Email Provider)
+
 Built-in NextAuth email provider for magic link authentication.
 
 **Credentials:**
+
 ```typescript
 {
   email: string;
@@ -325,12 +343,9 @@ Built-in NextAuth email provider for magic link authentication.
 ## Support
 
 For issues or questions:
+
 1. Check this documentation
 2. Review error logs in browser console
 3. Check Twilio console for SMS delivery status
 4. Verify environment variables are set correctly
 5. Ensure database migrations are up to date
-
----
-
-Made with Bob

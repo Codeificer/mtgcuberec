@@ -69,5 +69,3 @@ echo "3. Run: npx prisma migrate dev"
 echo "4. Run: npm run dev"
 echo ""
 echo "📚 See COMPLETE-IMPLEMENTATION-GUIDE.md for page templates"
-
-# Made with Bob

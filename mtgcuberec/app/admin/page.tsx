@@ -1200,6 +1200,7 @@ export default function AdminPage() {
     'strategies',
     'bugs',
     'features',
+    'email',
   ];
   const defaultTab = validTabs.includes(tabParam) ? tabParam : 'analytics';
 
@@ -1251,6 +1252,9 @@ export default function AdminPage() {
           <TabsTrigger value="features" className="gap-1.5">
             <Lightbulb className="h-3.5 w-3.5" /> Feature Requests
           </TabsTrigger>
+          <TabsTrigger value="email" className="gap-1.5">
+            <Mail className="h-3.5 w-3.5" /> Email
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="analytics">
@@ -1276,6 +1280,9 @@ export default function AdminPage() {
         </TabsContent>
         <TabsContent value="features">
           <FeatureRequestsTab />
+        </TabsContent>
+        <TabsContent value="email">
+          <EmailTab />
         </TabsContent>
       </Tabs>
     </div>
@@ -2732,6 +2739,532 @@ function FeatureRequestsTab() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Email tab (Plunk) ─────────────────────────────────────────────────────────
+
+const PLUNK_URL =
+  typeof process !== 'undefined' && process.env.NEXT_PUBLIC_PLUNK_URL
+    ? process.env.NEXT_PUBLIC_PLUNK_URL
+    : 'http://localhost:8080';
+
+/** Small stat card reused across sub-tabs */
+function EmailStatCard({
+  icon: Icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: React.ReactNode;
+  sub?: string;
+}) {
+  return (
+    <Card>
+      <CardContent className="pb-4 pt-4">
+        <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+          <Icon className="h-3.5 w-3.5" />
+          {label}
+        </div>
+        <div className="text-2xl font-bold">{value}</div>
+        {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Email overview sub-tab ────────────────────────────────────────────────────
+
+function EmailOverviewSubTab() {
+  const { data: contacts, isLoading } = trpc.email.listContacts.useQuery(undefined, { retry: false });
+  const total = contacts?.length ?? 0;
+  const subscribed = contacts?.filter((c) => c.subscribed).length ?? 0;
+
+  return (
+    <div className="space-y-6">
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <EmailStatCard icon={Users} label="Total contacts" value={total} />
+          <EmailStatCard icon={CheckCircle2} label="Subscribed" value={subscribed} />
+          <EmailStatCard icon={Users} label="Unsubscribed" value={total - subscribed} />
+        </div>
+      )}
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <ExternalLink className="h-4 w-4" /> Plunk Dashboard
+          </CardTitle>
+          <CardDescription>
+            Build campaigns, create automations, and view detailed email logs in the Plunk UI.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <a href={PLUNK_URL} target="_blank" rel="noreferrer">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <ExternalLink className="h-3.5 w-3.5" /> Open Plunk
+            </Button>
+          </a>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ── Contacts sub-tab ──────────────────────────────────────────────────────────
+
+function ContactsSubTab() {
+  const utils = trpc.useUtils();
+  const [addEmail, setAddEmail] = useState('');
+  const [addError, setAddError] = useState('');
+
+  const { data: contacts = [], isLoading, error } = trpc.email.listContacts.useQuery(undefined, { retry: false });
+
+  const upsert = trpc.email.upsertContact.useMutation({
+    onSuccess: () => {
+      utils.email.listContacts.invalidate();
+      setAddEmail('');
+      setAddError('');
+    },
+    onError: (e) => setAddError(e.message),
+  });
+
+  const unsub = trpc.email.unsubscribeContact.useMutation({
+    onSuccess: () => utils.email.listContacts.invalidate(),
+  });
+
+  const sub = trpc.email.subscribeContact.useMutation({
+    onSuccess: () => utils.email.listContacts.invalidate(),
+  });
+
+  const del = trpc.email.deleteContact.useMutation({
+    onSuccess: () => utils.email.listContacts.invalidate(),
+  });
+
+  const total = contacts.length;
+
+  if (error) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Could not load contacts — Plunk may be offline.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Add contact */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Users className="h-4 w-4" /> Add contact
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {addError && (
+            <Alert variant="destructive" className="mb-3">
+              <p className="text-sm">{addError}</p>
+            </Alert>
+          )}
+          <div className="flex gap-2">
+            <Input
+              placeholder="email@example.com"
+              value={addEmail}
+              onChange={(e) => setAddEmail(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && addEmail) upsert.mutate({ email: addEmail });
+              }}
+            />
+            <Button
+              size="sm"
+              disabled={!addEmail || upsert.isLoading}
+              onClick={() => upsert.mutate({ email: addEmail })}
+            >
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Contact list */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Users className="h-4 w-4" /> Contacts
+            <Badge variant="secondary" className="ml-1">
+              {total}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : contacts.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No contacts yet.</p>
+          ) : (
+            <>
+              <div className="divide-y rounded-md border">
+                {contacts.map((c) => (
+                  <div key={c.id} className="flex items-center gap-3 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{c.email}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Added {new Date(c.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={c.subscribed ? 'default' : 'outline'}
+                      className="shrink-0 text-xs"
+                    >
+                      {c.subscribed ? 'Subscribed' : 'Unsubscribed'}
+                    </Badge>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {c.subscribed ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 px-2 text-xs"
+                          disabled={unsub.isLoading}
+                          onClick={() => unsub.mutate({ id: c.id })}
+                        >
+                          Unsub
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 px-2 text-xs"
+                          disabled={sub.isLoading}
+                          onClick={() => sub.mutate({ id: c.id })}
+                        >
+                          Re-sub
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                        disabled={del.isLoading}
+                        onClick={() => {
+                          if (confirm(`Delete contact ${c.email}?`)) del.mutate({ id: c.id });
+                        }}
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ── Send email sub-tab ────────────────────────────────────────────────────────
+
+function SendEmailSubTab() {
+  const [to, setTo] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState('');
+
+  const send = trpc.email.sendEmail.useMutation({
+    onSuccess: () => {
+      setSent(true);
+      setTo('');
+      setSubject('');
+      setBody('');
+      setSendError('');
+    },
+    onError: (e) => setSendError(e.message),
+  });
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Send className="h-4 w-4" /> Send transactional email
+          </CardTitle>
+          <CardDescription>
+            Send a one-off email to any address. For bulk campaigns, use the{' '}
+            <a
+              href={PLUNK_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              Plunk campaign builder
+            </a>
+            .
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {sent && (
+            <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+              <CheckCircle2 className="h-4 w-4" /> Email sent successfully.
+            </div>
+          )}
+          {sendError && (
+            <Alert variant="destructive">
+              <p className="text-sm">{sendError}</p>
+            </Alert>
+          )}
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">To *</label>
+            <Input
+              placeholder="recipient@example.com"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setSent(false);
+              }}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Subject *</label>
+            <Input
+              placeholder="Email subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Body (HTML or plain) *</label>
+            <Textarea
+              rows={8}
+              placeholder="<p>Hello!</p>"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              className="font-mono text-sm"
+            />
+          </div>
+          <Button
+            size="sm"
+            disabled={!to || !subject || !body || send.isLoading}
+            onClick={() => send.mutate({ to, subject, body })}
+          >
+            <Send className="mr-1.5 h-3.5 w-3.5" />
+            {send.isLoading ? 'Sending…' : 'Send email'}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ── Triggered events sub-tab ──────────────────────────────────────────────────
+
+const KNOWN_EVENTS = [
+  { event: 'new-user', label: 'New user signup', description: 'Fires when a new account is created.' },
+  { event: 'cube-favorited', label: 'Cube favorited', description: 'Fires when a user favorites a cube.' },
+  { event: 'draft-started', label: 'Draft started', description: 'Fires when a draft session begins.' },
+  { event: 'cube-created', label: 'Cube created', description: 'Fires when a user publishes a new cube.' },
+  { event: 'welcome-back', label: 'Welcome back', description: 'Manual re-engagement event.' },
+];
+
+function TriggeredEventsSubTab() {
+  const [selectedEvent, setSelectedEvent] = useState(KNOWN_EVENTS[0]!.event);
+  const [targetEmail, setTargetEmail] = useState('');
+  const [fired, setFired] = useState(false);
+  const [fireError, setFireError] = useState('');
+
+  const fire = trpc.email.trackEvent.useMutation({
+    onSuccess: () => {
+      setFired(true);
+      setTargetEmail('');
+      setFireError('');
+    },
+    onError: (e) => setFireError(e.message),
+  });
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Zap className="h-4 w-4" /> Fire a triggered event
+          </CardTitle>
+          <CardDescription>
+            Manually trigger a Plunk event for a contact. Plunk will execute any automation attached
+            to that event (e.g. a welcome email, re-engagement sequence, etc.).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {fired && (
+            <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+              <CheckCircle2 className="h-4 w-4" /> Event fired.
+            </div>
+          )}
+          {fireError && (
+            <Alert variant="destructive">
+              <p className="text-sm">{fireError}</p>
+            </Alert>
+          )}
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Event</label>
+            <Select
+              value={selectedEvent}
+              onValueChange={(v) => {
+                setSelectedEvent(v);
+                setFired(false);
+              }}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {KNOWN_EVENTS.map((e) => (
+                  <SelectItem key={e.event} value={e.event}>
+                    {e.label}
+                    <span className="ml-1 font-mono text-xs text-muted-foreground">({e.event})</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {KNOWN_EVENTS.find((e) => e.event === selectedEvent)?.description && (
+              <p className="text-xs text-muted-foreground">
+                {KNOWN_EVENTS.find((e) => e.event === selectedEvent)?.description}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Target email *</label>
+            <Input
+              placeholder="user@example.com"
+              value={targetEmail}
+              onChange={(e) => {
+                setTargetEmail(e.target.value);
+                setFired(false);
+              }}
+            />
+          </div>
+          <Button
+            size="sm"
+            disabled={!targetEmail || fire.isLoading}
+            onClick={() => fire.mutate({ event: selectedEvent, email: targetEmail })}
+          >
+            <Zap className="mr-1.5 h-3.5 w-3.5" />
+            {fire.isLoading ? 'Firing…' : 'Fire event'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Reference table */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium">All tracked app events</CardTitle>
+          <CardDescription className="text-xs">
+            These events are fired automatically by the app on user actions. Wire them to automations
+            in the{' '}
+            <a href={PLUNK_URL} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+              Plunk automation builder
+            </a>
+            .
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="divide-y rounded-md border text-sm">
+            {KNOWN_EVENTS.map((e) => (
+              <div key={e.event} className="flex items-start gap-3 px-3 py-2">
+                <code className="mt-0.5 shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  {e.event}
+                </code>
+                <div>
+                  <p className="font-medium">{e.label}</p>
+                  <p className="text-xs text-muted-foreground">{e.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ── Main EmailTab ─────────────────────────────────────────────────────────────
+
+function EmailTab() {
+  const [subTab, setSubTab] = useState<'overview' | 'contacts' | 'send' | 'events'>('overview');
+  const { data: health } = trpc.email.health.useQuery(undefined, { retry: false });
+
+  return (
+    <div className="space-y-5">
+      {/* Header + health badge */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Email — Plunk</h2>
+          <p className="text-sm text-muted-foreground">
+            Manage contacts, send emails, and configure triggered automations via Plunk.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {health && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                health.ok
+                  ? 'border-green-200 bg-green-50 text-green-600'
+                  : 'border-red-200 bg-red-50 text-red-600'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${health.ok ? 'bg-green-500' : 'bg-red-500'}`}
+              />
+              {health.ok ? 'Plunk connected' : 'Plunk offline'}
+            </span>
+          )}
+          <a href={PLUNK_URL} target="_blank" rel="noreferrer">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <ExternalLink className="h-3.5 w-3.5" /> Open Plunk
+            </Button>
+          </a>
+        </div>
+      </div>
+
+      {/* Sub-tab pills */}
+      <div className="flex flex-wrap gap-1">
+        {(
+          [
+            { id: 'overview', label: 'Overview', icon: BarChart2 },
+            { id: 'contacts', label: 'Contacts', icon: Users },
+            { id: 'send', label: 'Send Email', icon: Send },
+            { id: 'events', label: 'Triggered Events', icon: Zap },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={subTab === id ? 'default' : 'outline'}
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => setSubTab(id)}
+          >
+            <Icon className="h-3 w-3" /> {label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Sub-tab content */}
+      {subTab === 'overview' && <EmailOverviewSubTab />}
+      {subTab === 'contacts' && <ContactsSubTab />}
+      {subTab === 'send' && <SendEmailSubTab />}
+      {subTab === 'events' && <TriggeredEventsSubTab />}
     </div>
   );
 }

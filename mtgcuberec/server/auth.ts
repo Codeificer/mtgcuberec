@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { redis } from '@/lib/redis';
 import nodemailer from 'nodemailer';
 import { uniqueUserSlug } from '@/lib/slug';
+import { upsertContact, trackEvent } from '@/lib/plunk';
 
 /**
  * Module augmentation for `next-auth` types. Allows us to add custom properties to the `session`
@@ -214,6 +215,17 @@ export const authOptions: NextAuthOptions = {
     async signIn({ user, isNewUser }) {
       if (isNewUser) {
         console.log(`New user signed up: ${user.id}`);
+        const email = user.email;
+        if (email) {
+          void upsertContact(email, { name: user.name ?? '' })
+            .then(() =>
+              trackEvent('new-user', email, {
+                name: user.name ?? '',
+                email,
+              })
+            )
+            .catch((err) => console.error('[Plunk] new-user event failed:', err));
+        }
       }
     },
   },

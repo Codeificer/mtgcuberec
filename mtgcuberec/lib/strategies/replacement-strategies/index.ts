@@ -21,6 +21,7 @@ import { defineMeta } from '../meta';
 import { upgradeV1Strategy }  from './upgrade';
 import { budgetV1Strategy }   from './budget';
 import { budgetV2Strategy }   from './budget2';
+import { budgetV3Strategy }   from './budget3';
 import { recolorV1Strategy }  from './recolor';
 import { synergyV1Strategy }  from './synergy';
 
@@ -61,6 +62,17 @@ const REPLACEMENT_REGISTRY: ReplacementStrategyEntry[] = [
       createdAt: '2025-07-30',
     }),
     fn: budgetV2Strategy,
+  },
+  {
+    name: 'budget-v3',
+    meta: defineMeta({
+      key: 'budget-v3',
+      label: 'Cheaper Option v3',
+      description: 'Prioritises cheaper cards that share mana value, card type, and subtype, while including alternate printings.',
+      strategyType: 'replacement',
+      createdAt: '2026-07-31',
+    }),
+    fn: budgetV3Strategy,
   },
   {
     name: 'recolor-v1',
