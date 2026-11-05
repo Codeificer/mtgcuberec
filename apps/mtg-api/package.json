@@ -1,0 +1,33 @@
+{
+  "name": "mtg-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MTG Analysis Service HTTP API (Hono)",
+  "main": "./dist/apps/mtg-api/src/index.js",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file=.env dist/apps/mtg-api/src/index.js",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.12.0",
+    "@hono/zod-validator": "^0.2.2",
+    "@repo/mtg-db": "*",
+    "@repo/mtg-domain": "*",
+    "@repo/mtg-scoring": "*",
+    "@repo/mtg-types": "*",
+    "hono": "^4.5.11",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "*",
+    "@types/node": "^20.11.17",
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "tcg-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protected administration application for TCGRec",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3004",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3004",
+    "type-check": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "dependencies": {
+    "@repo/account-risk": "*",
+    "@repo/core-db": "*",
+    "@repo/mtg-auth": "*",
+    "@repo/marketplace-client": "*",
+    "@repo/marketplace-contracts": "*",
+    "@repo/moderation-policy": "*",
+    "@repo/mtg-catalog-client": "*",
+    "@repo/notifications": "*",
+    "@repo/tcg-config": "*",
+    "@repo/typescript-config": "*",
+    "lucide-react": "^0.323.0",
+    "next": "14.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.17",
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

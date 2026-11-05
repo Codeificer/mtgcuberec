@@ -1,0 +1,23 @@
+{
+  "extends": "@repo/typescript-config/node.json",
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "node",
+    "paths": {
+      "@repo/mtg-types": ["../../packages/mtg-types/src/index.ts"],
+      "@repo/mtg-domain": ["../../packages/mtg-domain/src/index.ts"],
+      "@repo/mtg-scoring": ["../../packages/mtg-scoring/src/index.ts"],
+      "@repo/mtg-db": ["../../packages/mtg-db/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

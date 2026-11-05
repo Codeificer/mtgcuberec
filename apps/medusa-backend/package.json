@@ -1,0 +1,39 @@
+{
+  "name": "medusa-backend",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "NODE_PATH=./node_modules medusa develop",
+    "build": "NODE_PATH=./node_modules medusa build",
+    "start": "NODE_PATH=./node_modules medusa start",
+    "db:migrate": "NODE_PATH=./node_modules medusa db:migrate",
+    "seed": "NODE_PATH=./node_modules medusa exec ./src/scripts/seed.ts",
+    "seed:marketplace-samples": "NODE_PATH=./node_modules medusa exec ./src/scripts/seed-marketplace-samples.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/account-risk": "*",
+    "@medusajs/admin-sdk": "^2.8.6",
+    "@medusajs/cli": "^2.8.6",
+    "@medusajs/medusa": "^2.8.6",
+    "@medusajs/framework": "^2.8.6",
+    "@medusajs/dashboard": "^2.8.6",
+    "@repo/commerce-links": "*",
+    "@repo/email": "*",
+    "@repo/gift-cards": "*",
+    "@repo/marketplace-client": "*",
+    "@repo/marketplace-contracts": "*",
+    "@repo/marketplace-sample-data": "*",
+    "better-sqlite3": "^9.4.3"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.7.28",
+    "@types/node": "^20.11.17",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

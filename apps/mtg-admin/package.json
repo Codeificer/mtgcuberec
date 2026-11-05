@@ -1,0 +1,36 @@
+{
+  "name": "mtg-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MTG Analysis Service — Admin, Review & Evaluation UI",
+  "scripts": {
+    "dev": "NPM_CONFIG_WORKSPACES=false next dev -p 4002",
+    "build": "next build",
+    "start": "next start -p 4002",
+    "type-check": "tsc --noEmit",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@repo/mtg-api-client": "*",
+    "@repo/mtg-types": "*",
+    "@repo/mtg-domain": "*",
+    "@repo/mtg-ui": "*",
+    "next": "14.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "lucide-react": "^0.323.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "*",
+    "@types/node": "^20.11.17",
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "typescript": "^5.3.3",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "14.1.0",
+    "tailwindcss": "^3.4.1",
+    "autoprefixer": "^10.4.17",
+    "postcss": "^8.4.35"
+  }
+}
