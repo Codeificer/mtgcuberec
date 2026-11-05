@@ -1,0 +1,34 @@
+{
+  "extends": "@repo/typescript-config/node.json",
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "rootDirs": [
+      "./src",
+      "../../packages/mtg-db/src",
+      "../../packages/mtg-types/src",
+      "../../packages/mtg-domain/src",
+      "../../packages/mtg-scoring/src",
+      "../../packages/mtg-video/src"
+    ],
+    "strict": true,
+    "noEmitOnError": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "node",
+    "paths": {
+      "@repo/mtg-types": ["../../packages/mtg-types/src/index.ts"],
+      "@repo/mtg-domain": ["../../packages/mtg-domain/src/index.ts"],
+      "@repo/mtg-scoring": ["../../packages/mtg-scoring/src/index.ts"],
+      "@repo/mtg-db": ["../../packages/mtg-db/src/index.ts"],
+      "@repo/mtg-video": ["../../packages/mtg-video/src/index.ts"],
+      "@repo/mtg-video/*": ["../../packages/mtg-video/src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

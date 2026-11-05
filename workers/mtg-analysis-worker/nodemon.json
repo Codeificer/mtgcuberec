@@ -1,0 +1,8 @@
+{
+  "watch": ["src"],
+  "ext": "ts,json",
+  "ignore": ["src/**/*.test.ts"],
+  "exec": "node --max-old-space-size=8192 --env-file=.env ../../node_modules/.bin/tsx src/index.ts",
+  "delay": "500",
+  "restartable": "rs"
+}

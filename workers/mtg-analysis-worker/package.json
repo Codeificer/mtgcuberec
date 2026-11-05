@@ -1,0 +1,33 @@
+{
+  "name": "mtg-analysis-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MTG Analysis Service — independently deployable heavy processing worker",
+  "main": "./dist/workers/mtg-analysis-worker/src/index.js",
+  "scripts": {
+    "dev": "NODE_OPTIONS=\"--max-old-space-size=8192\" nodemon",
+    "build": "tsc -p tsconfig.json || true",
+    "start": "NODE_OPTIONS=\"--max-old-space-size=8192\" node --env-file=.env dist/workers/mtg-analysis-worker/src/index.js",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@repo/mtg-db": "*",
+    "@repo/mtg-domain": "*",
+    "@repo/mtg-scoring": "*",
+    "@repo/mtg-scryfall": "*",
+    "@repo/mtg-types": "*",
+    "@repo/mtg-video-renderer": "*",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "*",
+    "@types/node": "^20.11.17",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
