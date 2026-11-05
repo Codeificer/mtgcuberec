@@ -1,0 +1,110 @@
+name: core-rec quality
+
+on:
+  pull_request:
+    paths:
+      - "mtg-main/**"
+      - "apps/mtg-main/**"
+      - "packages/mtg-ui/**"
+      - "packages/mtg-api-client/**"
+      - "packages/mtg-video/**"
+      - "package.json"
+      - "package-lock.json"
+      - "turbo.json"
+      - ".github/workflows/core-rec-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mtg-main/**"
+      - "apps/mtg-main/**"
+      - "packages/mtg-ui/**"
+      - "packages/mtg-api-client/**"
+      - "packages/mtg-video/**"
+      - "package.json"
+      - "package-lock.json"
+      - "turbo.json"
+      - ".github/workflows/core-rec-quality.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: core-rec-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/core_rec_test
+  REDIS_URL: redis://127.0.0.1:6379
+  NEXTAUTH_URL: http://127.0.0.1:3001
+  NEXTAUTH_SECRET: ci-only-nextauth-secret
+  LEARN_REVIEW_ENABLED: "false"
+
+jobs:
+  static-and-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run test:static -w mtg-main
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-rec-coverage
+          path: mtg-main/.test-artifacts/coverage
+          if-no-files-found: ignore
+
+  browser-visual-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: core_rec_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:push -w mtg-main
+      - run: npm run test:browser -w mtg-main
+      - run: npm run test:performance -w mtg-main
+      - run: npm run test:visual -w mtg-main
+      - run: npm run test:load -w mtg-main
+        env:
+          LOAD_TEST_DURATION_MS: 10000
+          LOAD_TEST_CONCURRENCY: 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-rec-browser-artifacts
+          path: |
+            mtg-main/.test-artifacts/playwright-report
+            mtg-main/.test-artifacts/playwright-results
+            mtg-main/.test-artifacts/visual-report
+            mtg-main/.test-artifacts/visual-results
+          if-no-files-found: ignore

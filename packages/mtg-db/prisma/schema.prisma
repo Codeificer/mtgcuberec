@@ -1,0 +1,918 @@
+// MTG Analysis Service – Prisma Schema
+// Database: PostgreSQL with pgvector extension
+// This schema is OWNED by the MTG analysis service.
+// Consumer sites (core-rec etc.) must NOT access these tables directly.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  output          = "../node_modules/.prisma/mtg-client"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("MTG_DATABASE_URL")
+  extensions = [pgvector(map: "vector"), pg_trgm, unaccent]
+}
+
+// ── Version / audit tables ────────────────────────────────────────────────────
+
+/// Versioned record of every analysis pipeline component.
+model ComponentVersion {
+  id          String   @id @default(cuid())
+  component   String // "parser" | "embedding" | "scoring" | "ontology" | "model" | "price"
+  version     String
+  description String?
+  publishedAt DateTime @default(now())
+  isActive    Boolean  @default(false)
+  config      Json? // component-specific config snapshot
+
+  @@unique([component, version])
+  @@index([component, isActive])
+  @@map("component_versions")
+}
+
+/// Audit trail for every ingestion/reprocessing run.
+model AnalysisRun {
+  id                String    @id @default(cuid())
+  runType           String // "full_corpus" | "new_set" | "incremental" | "subset" | "rerank"
+  status            String    @default("PENDING") // JobStatus
+  subsetSelector    Json? // subset definition if not full run
+  affectedOracleIds String[]
+  componentVersions Json // snapshot of versions used
+  startedAt         DateTime?
+  completedAt       DateTime?
+  errorMessage      String?
+  createdAt         DateTime  @default(now())
+  clientId          String?
+  externalReference String?
+  jobs              Job[]
+
+  @@index([status])
+  @@index([runType])
+  @@index([createdAt])
+  @@map("analysis_runs")
+}
+
+// ── Job queue ─────────────────────────────────────────────────────────────────
+
+model Job {
+  id                String       @id @default(cuid())
+  type              String // "ingest_set" | "parse_card" | "embed_card" | "analyze_pair" | "rank" | "cube_optimize"
+  status            String       @default("PENDING")
+  payload           Json
+  progress          Int          @default(0) // 0-100
+  resultIds         String[]
+  errorMessage      String?
+  retryCount        Int          @default(0)
+  maxRetries        Int          @default(3)
+  submittedAt       DateTime     @default(now())
+  startedAt         DateTime?
+  completedAt       DateTime?
+  clientId          String?
+  externalReference String?
+  analysisRunId     String?
+  analysisRun       AnalysisRun? @relation(fields: [analysisRunId], references: [id], onDelete: SetNull)
+
+  // Single-column indexes kept for backward compatibility.
+  // The composite index below is what the poll query actually hits:
+  //   WHERE status = 'PENDING' AND type = $type ORDER BY submittedAt ASC
+  // Without it, Postgres falls back to a full table scan on the status index
+  // once the jobs table has millions of rows (analyze_pair flood).
+  @@index([status])
+  @@index([type])
+  @@index([clientId])
+  @@index([status, type, submittedAt])
+  @@map("jobs")
+}
+
+// NOTE: replacement_edges intentionally omits the three (sourceOracleId, *Score) indexes
+// and the classification index from this schema definition during bulk backfill.
+// They are created manually after recalculate_rankings completes:
+//
+//   CREATE INDEX CONCURRENTLY "replacement_edges_sourceOracleId_replacementScore_idx"
+//     ON replacement_edges ("sourceOracleId", "replacementScore");
+//   CREATE INDEX CONCURRENTLY "replacement_edges_sourceOracleId_sameColorScore_idx"
+//     ON replacement_edges ("sourceOracleId", "sameColorScore");
+//   CREATE INDEX CONCURRENTLY "replacement_edges_sourceOracleId_crossColorScore_idx"
+//     ON replacement_edges ("sourceOracleId", "crossColorScore");
+//   CREATE INDEX CONCURRENTLY "replacement_edges_classification_idx"
+//     ON replacement_edges (classification);
+
+// ── Card identity ─────────────────────────────────────────────────────────────
+
+/// Oracle-level card identity (gameplay-stable, shared across printings).
+model Card {
+  oracleId      String   @id
+  name          String
+  manaCost      String?
+  manaValue     Float
+  colors        String[]
+  colorIdentity String[]
+  typeLine      String
+  oracleText    String?
+  power         String?
+  toughness     String?
+  loyalty       String?
+  defense       String?
+  keywords      String[]
+  legalities    Json
+  /// Representative image URI (from the most recent canonical printing)
+  imageUri      String?
+  /// Scryfall bulk data version this was ingested from
+  dataVersion   String
+  /// Normalized field hash for incremental sync diffing
+  fieldHash     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  printings       CardPrinting[]
+  semantics       CardSemantics[]
+  embedding       CardEmbedding?
+  sourcePairs     PairAnalysis[]       @relation("PairSource")
+  candidatePairs  PairAnalysis[]       @relation("PairCandidate")
+  sourceEdges     ReplacementEdge[]    @relation("EdgeSource")
+  candidateEdges  ReplacementEdge[]    @relation("EdgeCandidate")
+  themes          CardThemeTag[]
+  reviewItems     ReviewItem[]
+  fieldChangeLogs CardFieldChangeLog[]
+
+  @@index([name])
+  @@index([manaValue])
+  @@index([colors])
+  @@index([dataVersion])
+  @@map("cards")
+}
+
+/// Canonical ability vocabulary used by keyword-aware scoring. Abilities found
+/// in Card.keywords are marked with inCardData/cardCount; admins may also add
+/// broader ability concepts for synergy definitions.
+model KeywordAbility {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String   @unique
+  source         String   @default("MANUAL") // CARD | MANUAL | SAMPLE
+  inCardData     Boolean  @default(false)
+  cardCount      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  synergiesAsOne KeywordAbilitySynergy[] @relation("SynergyAbilityOne")
+  synergiesAsTwo KeywordAbilitySynergy[] @relation("SynergyAbilityTwo")
+
+  @@index([name])
+  @@index([inCardData, cardCount])
+  @@map("keyword_abilities")
+}
+
+/// Symmetric synergy between two abilities. pairKey is built from normalized
+/// names in lexical order so A+B and B+A cannot be stored twice.
+model KeywordAbilitySynergy {
+  id           String   @id @default(cuid())
+  pairKey      String   @unique
+  abilityOneId String
+  abilityTwoId String
+  description  String
+  weight       Float    @default(1)
+  isActive     Boolean  @default(true)
+  source       String   @default("MANUAL") // MANUAL | SAMPLE | IMPORT
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  abilityOne KeywordAbility @relation("SynergyAbilityOne", fields: [abilityOneId], references: [id], onDelete: Restrict)
+  abilityTwo KeywordAbility @relation("SynergyAbilityTwo", fields: [abilityTwoId], references: [id], onDelete: Restrict)
+
+  @@index([abilityOneId, isActive])
+  @@index([abilityTwoId, isActive])
+  @@map("keyword_ability_synergies")
+}
+
+/// Printing/set/art/price-level card data.
+model CardPrinting {
+  scryfallId      String          @id
+  oracleId        String
+  setCode         String
+  setName         String
+  collectorNumber String
+  rarity          String
+  imageUri        String?
+  releasedAt      DateTime
+  frame           String?
+  fullArt         Boolean         @default(false)
+  promo           Boolean         @default(false)
+  digital         Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  card            Card            @relation(fields: [oracleId], references: [oracleId], onDelete: Cascade)
+  priceSnapshots  PriceSnapshot[]
+
+  @@index([oracleId])
+  @@index([setCode])
+  @@index([releasedAt])
+  @@map("card_printings")
+}
+
+/// Tracks which Scryfall fields changed and what downstream work was triggered.
+model CardFieldChangeLog {
+  id            String   @id @default(cuid())
+  oracleId      String
+  changedFields Json // { field: { from, to } }
+  changeType    String // "gameplay_semantic" | "printing" | "legality" | "presentation"
+  triggeredWork String[] // what jobs were created
+  syncJobId     String?
+  recordedAt    DateTime @default(now())
+  card          Card     @relation(fields: [oracleId], references: [oracleId], onDelete: Cascade)
+
+  @@index([oracleId])
+  @@index([changeType])
+  @@map("card_field_change_logs")
+}
+
+// ── Scryfall sync ─────────────────────────────────────────────────────────────
+
+model ScryfallSync {
+  id             String    @id @default(cuid())
+  bulkDataType   String // "oracle_cards" | "all_cards" | "unique_artwork"
+  sourceUrl      String
+  sourceVersion  String // Scryfall's updated_at timestamp
+  checksum       String?
+  status         String    @default("PENDING")
+  newCards       Int       @default(0)
+  updatedCards   Int       @default(0)
+  unchangedCards Int       @default(0)
+  errorMessage   String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("scryfall_syncs")
+}
+
+// ── Semantic parsing ──────────────────────────────────────────────────────────
+
+/// Machine parse, human override, and effective parse for a card.
+model CardSemantics {
+  id              String    @id @default(cuid())
+  oracleId        String
+  /// The parsed semantic representation (JSON matching CardEffect[])
+  machineParse    Json?
+  /// Reviewer-supplied override (same shape as machineParse)
+  humanOverride   Json?
+  /// Resolved effective parse: humanOverride ?? machineParse
+  effectiveParse  Json?
+  parseStatus     String    @default("NEEDS_REVIEW") // "OK" | "PARTIAL" | "NEEDS_REVIEW" | "UNSUPPORTED"
+  parserVersion   String
+  ontologyVersion String
+  parsedAt        DateTime  @default(now())
+  overriddenAt    DateTime?
+  overriddenById  String?
+  card            Card      @relation(fields: [oracleId], references: [oracleId], onDelete: Cascade)
+
+  @@unique([oracleId, parserVersion])
+  @@index([oracleId])
+  @@index([parseStatus])
+  @@index([parserVersion])
+  @@map("card_semantics")
+}
+
+// ── Embeddings ────────────────────────────────────────────────────────────────
+
+/// Vector embedding for a card's semantic representation.
+model CardEmbedding {
+  id               String                       @id @default(cuid())
+  oracleId         String                       @unique
+  /// Compatibility copy — stored as JSON string for Prisma reads/writes
+  vector           Json
+  embeddingVersion String
+  embeddedAt       DateTime                     @default(now())
+  /// Native pgvector column used for ANN cosine similarity queries.
+  /// Populated by embed-card processor via $executeRawUnsafe.
+  /// DO NOT remove — dropping this column destroys all computed embeddings.
+  vector_pgv       Unsupported("vector(1536)")?
+  card             Card                         @relation(fields: [oracleId], references: [oracleId], onDelete: Cascade)
+
+  @@index([oracleId])
+  @@index([embeddingVersion])
+  @@map("card_embeddings")
+}
+
+// ── Effect ontology ───────────────────────────────────────────────────────────
+
+/// Versioned effect ontology registry.
+model EffectDefinition {
+  id              String    @id @default(cuid())
+  effectId        String    @unique // stable e.g. "DAMAGE"
+  label           String
+  aliases         String[] // text patterns that suggest this effect
+  parentEffectId  String? // for hierarchical "is-a" relationships
+  targetSemantics Json? // target class ontology hints
+  ontologyVersion String
+  status          String    @default("ACTIVE") // "PROPOSED" | "ACTIVE" | "DEPRECATED"
+  approvedAt      DateTime?
+  approvedById    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([ontologyVersion])
+  @@map("effect_definitions")
+}
+
+// ── Pair analysis ─────────────────────────────────────────────────────────────
+
+/// Reusable semantic comparison of an unordered card pair.
+/// Stored ONCE per pair; directional scores are derived in ReplacementEdge.
+model PairAnalysis {
+  id                    String   @id @default(cuid())
+  /// Canonical order: lexicographically smaller oracleId first
+  cardAOracleId         String
+  cardBOracleId         String
+  functionalSimilarity  Float // 0-100
+  /// AvsB dimensions
+  manaEfficiencyAtoB    Float
+  effectMagnitudeAtoB   Float
+  targetFlexibilityAtoB Float
+  timingQualityAtoB     Float
+  reliabilityAtoB       Float
+  additionalUpsideAtoB  Float
+  drawbacksAtoB         Float
+  statQualityAtoB       Float
+  keywordQualityAtoB    Float
+  modalFlexibilityAtoB  Float
+  /// BvsA dimensions (reverse direction)
+  manaEfficiencyBtoA    Float
+  effectMagnitudeBtoA   Float
+  targetFlexibilityBtoA Float
+  timingQualityBtoA     Float
+  reliabilityBtoA       Float
+  additionalUpsideBtoA  Float
+  drawbacksBtoA         Float
+  statQualityBtoA       Float
+  keywordQualityBtoA    Float
+  modalFlexibilityBtoA  Float
+  /// Shared
+  colorDistance         Float
+  colorRelationship     String
+  confidence            Float
+  modelVersion          String?
+  parserVersion         String
+  analysisVersion       String
+  analyzedAt            DateTime @default(now())
+  needsReview           Boolean  @default(false)
+
+  cardA Card              @relation("PairSource", fields: [cardAOracleId], references: [oracleId], onDelete: Cascade)
+  cardB Card              @relation("PairCandidate", fields: [cardBOracleId], references: [oracleId], onDelete: Cascade)
+  edges ReplacementEdge[]
+
+  @@unique([cardAOracleId, cardBOracleId])
+  @@index([cardAOracleId])
+  @@index([cardBOracleId])
+  @@index([confidence])
+  @@index([needsReview])
+  @@map("pair_analyses")
+}
+
+// ── Replacement edges ─────────────────────────────────────────────────────────
+
+/// Directional replacement relationship source → candidate.
+model ReplacementEdge {
+  id                String   @id @default(cuid())
+  sourceOracleId    String
+  candidateOracleId String
+  pairAnalysisId    String?
+  classification    String // ReplacementClassification
+  /// Derived scores
+  replacementScore  Float
+  sameColorScore    Float
+  crossColorScore   Float
+  powerScore        Float
+  budgetScore       Float?
+  themeScore        Float?
+  colorRelationship String
+  priceDelta        Float?
+  confidence        Float
+  reason            Json // ReplacementReason
+  scoringVersion    String
+  cardDataVersion   String
+  analysisVersion   String
+  scoredAt          DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  source       Card          @relation("EdgeSource", fields: [sourceOracleId], references: [oracleId], onDelete: Cascade)
+  candidate    Card          @relation("EdgeCandidate", fields: [candidateOracleId], references: [oracleId], onDelete: Cascade)
+  pairAnalysis PairAnalysis? @relation(fields: [pairAnalysisId], references: [id], onDelete: SetNull)
+  humanReviews HumanReview[]
+
+  @@unique([sourceOracleId, candidateOracleId])
+  @@index([sourceOracleId, replacementScore])
+  @@index([sourceOracleId, sameColorScore])
+  @@index([sourceOracleId, crossColorScore])
+  @@index([candidateOracleId])
+  @@index([classification])
+  @@map("replacement_edges")
+}
+
+// ── Prices ────────────────────────────────────────────────────────────────────
+
+model PriceSnapshot {
+  id         String       @id @default(cuid())
+  scryfallId String
+  source     String       @default("scryfall")
+  currency   String       @default("USD")
+  finish     String       @default("nonfoil")
+  price      Float?
+  snapshotAt DateTime     @default(now())
+  printing   CardPrinting @relation(fields: [scryfallId], references: [scryfallId], onDelete: Cascade)
+
+  @@index([scryfallId])
+  @@index([snapshotAt])
+  @@index([scryfallId, snapshotAt])
+  @@map("price_snapshots")
+}
+
+// ── Themes / tags ─────────────────────────────────────────────────────────────
+
+model ThemeDefinition {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  label       String
+  description String?
+  category    String // "creature_type" | "mechanic" | "setting" | "archetype" | "user" | "system"
+  isSystem    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  cardTags    CardThemeTag[]
+
+  @@index([category])
+  @@map("theme_definitions")
+}
+
+model CardThemeTag {
+  id         String          @id @default(cuid())
+  oracleId   String
+  themeSlug  String
+  source     String          @default("system") // "system" | "user" | "scryfall_tagger"
+  confidence Float           @default(1.0)
+  card       Card            @relation(fields: [oracleId], references: [oracleId], onDelete: Cascade)
+  theme      ThemeDefinition @relation(fields: [themeSlug], references: [slug], onDelete: Cascade)
+
+  @@unique([oracleId, themeSlug, source])
+  @@index([oracleId])
+  @@index([themeSlug])
+  @@map("card_theme_tags")
+}
+
+// ── Cube / deck projects ──────────────────────────────────────────────────────
+
+model CubeProject {
+  id                 String   @id @default(cuid())
+  name               String
+  ownerId            String? // optional: links to consumer-site user id
+  clientId           String?
+  externalCubeId     String? // consumer-site cube id for reference
+  cardList           String // raw original pasted list
+  cubeSize           Int?
+  sections           Json?
+  targetColors       String[]
+  excludedColors     String[]
+  budgetCeiling      Float?
+  totalBudgetCeiling Float?
+  themeTags          String[]
+  lockedOracleIds    String[]
+  requiredOracleIds  String[]
+  scoringProfile     Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  analyses CubeAnalysis[]
+
+  @@index([clientId])
+  @@index([ownerId])
+  @@map("cube_projects")
+}
+
+model CubeProjectCard {
+  id        String   @id @default(cuid())
+  projectId String
+  oracleId  String
+  quantity  Int      @default(1)
+  section   String?
+  locked    Boolean  @default(false)
+  required  Boolean  @default(false)
+  addedAt   DateTime @default(now())
+
+  @@unique([projectId, oracleId])
+  @@index([projectId])
+  @@map("cube_project_cards")
+}
+
+model CubeAnalysis {
+  id                String    @id @default(cuid())
+  projectId         String
+  jobId             String?
+  status            String    @default("PENDING")
+  scoringProfile    Json
+  runtimeContext    Json?
+  componentVersions Json
+  errorMessage      String?
+  submittedAt       DateTime  @default(now())
+  completedAt       DateTime?
+  clientId          String?
+  externalReference String?
+
+  project         CubeProject                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  recommendations CubeRecommendationRecord[]
+
+  @@index([projectId])
+  @@index([status])
+  @@map("cube_analyses")
+}
+
+model CubeRecommendationRecord {
+  id                String    @id @default(cuid())
+  analysisId        String
+  sourceOracleId    String
+  candidateOracleId String
+  decision          String? // null | "ACCEPTED" | "REJECTED" | "PINNED"
+  decisionNote      String?
+  decisionAt        DateTime?
+  scores            Json
+  classification    String
+  priceDelta        Float?
+  colorImpact       String?
+  themeImpact       String?
+  confidence        Float
+  reason            Json
+  contextBonuses    Json?
+  rank              Int
+
+  analysis CubeAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@unique([analysisId, sourceOracleId, candidateOracleId])
+  @@index([analysisId])
+  @@index([sourceOracleId])
+  @@map("cube_recommendations")
+}
+
+// ── Review queue ──────────────────────────────────────────────────────────────
+
+model ReviewItem {
+  id           String        @id @default(cuid())
+  itemType     String // "pair_analysis" | "card_parse" | "unknown_mechanic"
+  referenceId  String // pairAnalysisId | cardOracleId | mechanicId
+  reason       String
+  priority     Int           @default(0)
+  status       String        @default("OPEN") // "OPEN" | "IN_REVIEW" | "RESOLVED" | "SKIPPED"
+  confidence   Float?
+  proposedData Json?
+  createdAt    DateTime      @default(now())
+  resolvedAt   DateTime?
+  oracleId     String?
+  card         Card?         @relation(fields: [oracleId], references: [oracleId], onDelete: SetNull)
+  humanReviews HumanReview[]
+
+  @@unique([referenceId])
+  @@index([status])
+  @@index([itemType])
+  @@index([priority])
+  @@map("review_items")
+}
+
+model HumanReview {
+  id                 String           @id @default(cuid())
+  reviewItemId       String?
+  replacementEdgeId  String?
+  reviewerId         String // admin user id
+  decision           String // "CONFIRMED" | "CHANGED" | "NOT_UPGRADE" | "UNSURE"
+  newClassification  String?
+  disagreementReason String? // "mana" | "target" | "parse" | "color" | "missing_drawback" | "non_comparable" | "other"
+  notes              String?
+  reviewedAt         DateTime         @default(now())
+  reviewItem         ReviewItem?      @relation(fields: [reviewItemId], references: [id], onDelete: SetNull)
+  replacementEdge    ReplacementEdge? @relation(fields: [replacementEdgeId], references: [id], onDelete: SetNull)
+
+  @@index([reviewerId])
+  @@index([reviewItemId])
+  @@index([replacementEdgeId])
+  @@map("human_reviews")
+}
+
+// ── Scoring configuration ─────────────────────────────────────────────────────
+
+model ScoringVersion {
+  id                      String    @id @default(cuid())
+  version                 String    @unique
+  name                    String
+  vectorConfigs           Json // array of ChangeVector configs (deprecated)
+  strategyKey             String?
+  config                  Json?
+  configHash              String?
+  strategyFingerprint     String?
+  inputContractVersion    String?   @default("replacement-scoring-input-v1")
+  colorChangePenalty      Float     @default(0.3)
+  confidenceThreshold     Float     @default(0.6)
+  recommendationThreshold Float     @default(50)
+  maxResults              Int       @default(10)
+  isActive                Boolean   @default(false)
+  publishedAt             DateTime?
+  publishedById           String?
+  createdAt               DateTime  @default(now())
+  notes                   String?
+
+  @@index([isActive])
+  @@map("scoring_versions")
+}
+
+// ── Output versions ───────────────────────────────────────────────────────────
+
+/// Immutable snapshot of analysis outputs (never overwritten).
+model OutputVersion {
+  id                String    @id @default(cuid())
+  label             String
+  runType           String
+  cardDataVersion   String
+  ontologyVersion   String
+  parserVersion     String
+  embeddingVersion  String
+  scoringVersion    String
+  modelVersion      String?
+  priceSnapshotDate DateTime?
+  runtimeContext    Json?
+  subsetSelector    Json?
+  isProduction      Boolean   @default(false)
+  promotedAt        DateTime?
+  promotedById      String?
+  createdAt         DateTime  @default(now())
+  clientId          String?
+
+  @@index([isProduction])
+  @@index([runType])
+  @@map("output_versions")
+}
+
+// ── Evaluation datasets ───────────────────────────────────────────────────────
+
+model EvaluationDataset {
+  id            String                 @id @default(cuid())
+  externalKey   String?
+  revision      Int                    @default(1)
+  name          String
+  description   String?
+  sourceType    String                 @default("MANUAL")
+  schemaVersion String                 @default("validation-dataset-v1")
+  contentHash   String                 @default("default")
+  createdById   String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  cases         EvaluationCase[]
+  runs          EvaluationRun[]
+  suites        EvaluationSuite[]
+  suiteGroups   EvaluationSuiteGroup[]
+
+  @@unique([externalKey, revision])
+  @@unique([externalKey, contentHash])
+  @@map("evaluation_datasets")
+}
+
+model EvaluationCase {
+  id                        String    @id @default(cuid())
+  datasetId                 String
+  externalCaseKey           String    @default("")
+  caseType                  String    @default("replacement")
+  sourceName                String    @default("")
+  candidateName             String    @default("")
+  sourceOracleId            String?
+  candidateOracleId         String?
+  resolutionStatus          String    @default("RESOLVED") // RESOLVED | AMBIGUOUS | NOT_FOUND
+  expectedLabel             String    @default("strict")
+  expectedClassificationSet String[]
+  relevanceGrade            Int       @default(3)
+  includeInStrictTraining   Boolean   @default(false)
+  metadata                  Json      @default("{}")
+  // Legacy fields preserved for backward compatibility
+  expectedClassification    String?
+  acceptableCandidates      String[]
+  humanLabel                String?
+  labelProvenance           String?
+  labeledById               String?
+  labeledAt                 DateTime?
+  notes                     String?
+  createdAt                 DateTime  @default(now())
+
+  dataset EvaluationDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@unique([datasetId, externalCaseKey])
+  @@index([datasetId, resolutionStatus])
+  @@index([sourceOracleId])
+  @@map("evaluation_cases")
+}
+
+model EvaluationRun {
+  id                    String    @id @default(cuid())
+  datasetId             String
+  datasetContentHash    String    @default("")
+  status                String    @default("PENDING") // PENDING | RUNNING | COMPLETED | PARTIAL | FAILED
+  mode                  String    @default("RANKING") // RANKING | PAIR_ONLY
+  baselineVariantKey    String    @default("baseline")
+  requestHash           String    @default("")
+  thresholds            Json      @default("{}")
+  candidateUniverseHash String?
+  runtimeContextHash    String?
+  runtimeContext        Json?
+  inputSummary          Json?
+  comparisonSummary     Json?
+  progress              Int       @default(0)
+  errorMessage          String?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  suiteId               String?
+
+  // Legacy fields
+  baseVersionId      String?
+  candidateVersionId String?
+  metrics            Json?
+  caseDiffs          Json?
+
+  dataset  EvaluationDataset         @relation(fields: [datasetId], references: [id], onDelete: Restrict)
+  suite    EvaluationSuite?          @relation(fields: [suiteId], references: [id], onDelete: SetNull)
+  variants EvaluationVariantResult[]
+
+  @@index([datasetId, createdAt])
+  @@index([status])
+  @@index([requestHash])
+  @@index([suiteId, createdAt])
+  @@map("evaluation_runs")
+}
+
+model EvaluationSuite {
+  id          String   @id @default(cuid())
+  datasetId   String
+  name        String
+  description String?
+  setup       Json
+  sourceRunId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  dataset          EvaluationDataset            @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  runs             EvaluationRun[]
+  groupMemberships EvaluationSuiteGroupMember[]
+
+  @@unique([datasetId, name])
+  @@index([updatedAt])
+  @@map("evaluation_suites")
+}
+
+model EvaluationSuiteGroup {
+  id          String   @id @default(cuid())
+  datasetId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  dataset           EvaluationDataset            @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  members           EvaluationSuiteGroupMember[]
+  childMemberships  EvaluationSuiteGroupChild[]  @relation("EvaluationSuiteGroupParent")
+  parentMemberships EvaluationSuiteGroupChild[]  @relation("EvaluationSuiteGroupChild")
+
+  @@unique([datasetId, name])
+  @@index([updatedAt])
+  @@map("evaluation_suite_groups")
+}
+
+model EvaluationSuiteGroupChild {
+  parentGroupId String
+  childGroupId  String
+  position      Int    @default(0)
+
+  parentGroup EvaluationSuiteGroup @relation("EvaluationSuiteGroupParent", fields: [parentGroupId], references: [id], onDelete: Cascade)
+  childGroup  EvaluationSuiteGroup @relation("EvaluationSuiteGroupChild", fields: [childGroupId], references: [id], onDelete: Cascade)
+
+  @@id([parentGroupId, childGroupId])
+  @@index([childGroupId])
+  @@map("evaluation_suite_group_children")
+}
+
+model EvaluationSuiteGroupMember {
+  groupId  String
+  suiteId  String
+  position Int    @default(0)
+
+  group EvaluationSuiteGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  suite EvaluationSuite      @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, suiteId])
+  @@index([suiteId])
+  @@map("evaluation_suite_group_members")
+}
+
+model EvaluationVariantResult {
+  id                  String    @id @default(cuid())
+  runId               String
+  variantKey          String
+  strategyKey         String
+  strategyFamily      String
+  strategyVersion     String
+  strategyFingerprint String
+  configHash          String
+  config              Json      @default("{}")
+  status              String    @default("PENDING")
+  metrics             Json?
+  durationMs          Int?
+  scoredPairCount     Int       @default(0)
+  cacheHitCount       Int       @default(0)
+  cacheMissCount      Int       @default(0)
+  errorMessage        String?
+  completedAt         DateTime?
+
+  run         EvaluationRun          @relation(fields: [runId], references: [id], onDelete: Cascade)
+  caseResults EvaluationCaseResult[]
+
+  @@unique([runId, variantKey])
+  @@index([strategyFingerprint])
+  @@map("evaluation_variant_results")
+}
+
+model EvaluationCaseResult {
+  id                     String   @id @default(cuid())
+  variantResultId        String
+  evaluationCaseId       String
+  status                 String   @default("SCORED") // SCORED | EXCLUDED | INPUT_MISSING | ERROR
+  score                  Float?
+  rank                   Int?
+  eligibleCandidateCount Int?
+  classification         String?
+  confidence             Float?
+  classificationCorrect  Boolean?
+  rankPass               Boolean?
+  scorePass              Boolean?
+  output                 Json?
+  inputFingerprint       String?
+  cacheHit               Boolean  @default(false)
+  durationMicros         Int?
+  errorCode              String?
+  errorMessage           String?
+
+  variant EvaluationVariantResult @relation(fields: [variantResultId], references: [id], onDelete: Cascade)
+
+  @@unique([variantResultId, evaluationCaseId])
+  @@index([evaluationCaseId])
+  @@index([status])
+  @@map("evaluation_case_results")
+}
+
+model StrategyScoreCache {
+  id                  String   @id @default(cuid())
+  strategyFingerprint String
+  inputFingerprint    String
+  sourceOracleId      String
+  candidateOracleId   String
+  output              Json
+  createdAt           DateTime @default(now())
+  lastUsedAt          DateTime @default(now())
+  hitCount            Int      @default(0)
+
+  @@unique([strategyFingerprint, inputFingerprint])
+  @@index([sourceOracleId, candidateOracleId])
+  @@index([lastUsedAt])
+  @@map("strategy_score_cache")
+}
+
+// ── API clients / tenancy ─────────────────────────────────────────────────────
+
+model ApiClient {
+  id          String    @id @default(cuid())
+  name        String
+  clientId    String    @unique
+  /// bcrypt hash of API key
+  keyHash     String
+  scopes      String[]
+  rateLimit   Int       @default(1000) // req/hour
+  isActive    Boolean   @default(true)
+  environment String    @default("production") // "production" | "staging" | "development"
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([clientId])
+  @@index([isActive])
+  @@map("api_clients")
+}
+
+model WebhookSubscription {
+  id         String   @id @default(cuid())
+  clientId   String
+  url        String
+  eventTypes String[]
+  secretHash String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([clientId])
+  @@index([isActive])
+  @@map("webhook_subscriptions")
+}

@@ -1,0 +1,32 @@
+node_modules
+.next
+.next-dev
+.turbo
+dist
+storybook-static
+coverage
+*.log
+*.tsbuildinfo
+
+# Local environment files may contain credentials. Keep templates versioned.
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.*.example
+
+# Local diagnostic output.
+failed-prompts.json
+apps/medusa-backend/.medusa
+apps/medusa-backend/uploads
+tcg-main/.next
+tcg-main/.next-dev
+tcg-main/certificates
+tcg-main/.test-artifacts
+tcg-main/test-results
+tcg-main/playwright-report
+tcg-main/tsconfig.tsbuildinfo
+apps/medusa-backend/.env
+tcg-main/.env
+tcg-main/.env.local
+apps/tcg-admin/.test-results

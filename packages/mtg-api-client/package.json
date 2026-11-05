@@ -1,0 +1,29 @@
+{
+  "name": "@repo/mtg-api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed HTTP client for the MTG Analysis Service",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@repo/mtg-types": "*",
+    "@repo/mtg-domain": "*",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  }
+}

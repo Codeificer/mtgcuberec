@@ -1,0 +1,29 @@
+rule_name,scope,rule_type,data_source,field,operator,value,enabled_by_default,rejection_code,description
+Exclude tokens,universal,hard,scryfall,layout,not_in,"token,emblem",true,NON_DECK_OBJECT,Exclude tokens and emblems from replacement candidates.
+Require playable card,universal,hard,scryfall,layout,not_in,"token,emblem,art_series",true,NON_PLAYABLE_CARD,Replacement must represent a playable deck card.
+Format legality,format,hard,scryfall,legalities.{format},equals,legal,true,FORMAT_NOT_LEGAL,Candidate must be legal in the selected format.
+Exclude banned cards,format,hard,scryfall,legalities.{format},not_equals,banned,true,FORMAT_BANNED,Candidate cannot be banned in the selected format.
+Restricted copy limit,format,hard,scryfall,legalities.{format},restricted_limit,1,true,RESTRICTED_COPY_LIMIT,Candidate cannot exceed the permitted number of copies when restricted.
+Deck copy limit,deck,hard,derived,oracle_id,copy_limit_check,{format_copy_limit},true,COPY_LIMIT_EXCEEDED,Candidate cannot cause the deck to exceed the format copy limit.
+Commander color identity,commander,hard,scryfall,color_identity,subset_of,{commander_color_identity},true,COLOR_IDENTITY_MISMATCH,Candidate color identity must be contained within the commander's color identity.
+Commander singleton,commander,hard,derived,oracle_id,singleton_check,1,true,SINGLETON_VIOLATION,Candidate cannot already be present in a singleton deck unless an exception applies.
+Commander eligibility,commander,hard,scryfall,keywords_or_oracle_text,commander_eligible,true,true,INVALID_COMMANDER,Candidate used as a commander must satisfy commander eligibility rules.
+Companion restriction,deck,hard,derived,deck,companion_check,{active_companion},true,COMPANION_VIOLATION,Candidate cannot violate the active companion deck-building restriction.
+Exclude same card,universal,hard,scryfall,oracle_id,not_equals,{source_oracle_id},true,SAME_CARD,Candidate cannot be the same Oracle card as the source card.
+Deduplicate printings,universal,dedup,scryfall,oracle_id,unique,,true,DUPLICATE_PRINTING,Multiple printings of the same Oracle card should be treated as one replacement candidate.
+Released by target date,universal,hard,scryfall,released_at,less_than_or_equal,{target_date},true,NOT_RELEASED,Candidate must have been released by the target deck date.
+Platform availability,platform,hard,scryfall,games,contains,{target_platform},false,PLATFORM_UNAVAILABLE,Candidate must be available on the selected platform when platform filtering is enabled.
+Pauper legality,format,hard,scryfall,legalities.pauper,equals,legal,true,PAUPER_NOT_LEGAL,Candidate must be Pauper legal when the selected format is Pauper.
+User excluded card,deck,hard,derived,oracle_id,not_in,{excluded_oracle_ids},true,USER_EXCLUDED,Candidate cannot appear on the user's explicit exclusion list.
+Collection only,deck,hard,collection,oracle_id,in,{owned_oracle_ids},false,NOT_OWNED,Candidate must be owned when collection-only filtering is enabled.
+Budget maximum,deck,hard,scryfall,prices.{currency},less_than_or_equal,{max_price},false,OVER_BUDGET,Candidate must be within the configured price ceiling.
+Allowed sets,deck,hard,scryfall,prints_search_uri,has_printing_in,{allowed_sets},false,SET_NOT_ALLOWED,Candidate must have an eligible printing in the configured set pool.
+Excluded sets,deck,hard,scryfall,prints_search_uri,has_no_printing_in,{excluded_sets},false,SET_EXCLUDED,Candidate cannot rely exclusively on excluded sets.
+Allowed colors,deck,hard,scryfall,color_identity,subset_of,{allowed_color_identity},false,COLOR_NOT_ALLOWED,Candidate must fit an explicitly configured deck color restriction.
+Mana feasibility,deck,hard,derived,mana_cost,castable_with,{available_mana},false,MANA_NOT_SUPPORTED,Candidate must be castable under strict mana-feasibility mode.
+Maximum mana value,deck,hard,scryfall,cmc,less_than_or_equal,{max_mana_value},false,MANA_VALUE_TOO_HIGH,Candidate cannot exceed a configured mana-value ceiling.
+Allowed card types,deck,hard,scryfall,type_line,matches_any,{allowed_card_types},false,CARD_TYPE_NOT_ALLOWED,Candidate must satisfy an explicitly configured card-type restriction.
+Excluded card types,deck,hard,scryfall,type_line,matches_none,{excluded_card_types},false,CARD_TYPE_EXCLUDED,Candidate cannot have an explicitly excluded card type.
+Custom ban list,deck,hard,derived,oracle_id,not_in,{custom_banned_oracle_ids},false,CUSTOM_BANNED,Candidate cannot appear on a configured house or event ban list.
+Protected source slot,deck,hard,derived,source_oracle_id,not_in,{protected_oracle_ids},true,SOURCE_PROTECTED,Do not generate replacements for cards explicitly locked by the user.
+Destination zone legality,deck,hard,derived,card,valid_for_zone,{destination_zone},true,INVALID_DESTINATION_ZONE,Candidate must be legal for the deck zone being modified.

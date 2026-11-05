@@ -1,0 +1,14 @@
+analyze_pair|COMPLETED|2138733
+analyze_pair|FAILED|135
+embed_card|COMPLETED|75946
+embed_card|FAILED|32
+evaluation_prepare|COMPLETED|360
+evaluation_run|COMPLETED|414
+evaluation_run|FAILED|1748
+new_card_impact|COMPLETED|38715
+new_card_impact|FAILED|6
+parse_card|COMPLETED|38721
+parse_card|FAILED|2
+recalculate_rankings|COMPLETED|40240
+scryfall_sync|COMPLETED|4
+scryfall_sync|FAILED|7

@@ -1,0 +1,539 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   CUBEREC DESIGN TOKENS
+   All visual properties flow from these CSS custom properties.
+   Components must consume semantic tokens — never raw hex values.
+   ============================================================ */
+
+@layer base {
+  /* ── LIGHT THEME ──────────────────────────────────────────────────────────── */
+  :root {
+    /* --- Shadcn-compat HSL tokens (kept for Radix UI components) --- */
+    --background: 147 14% 97%;
+    --foreground: 165 11% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 165 11% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 165 11% 12%;
+    --primary: 162 87% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 70% 56%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 147 10% 94%;
+    --muted-foreground: 162 10% 43%;
+    --accent: 147 10% 94%;
+    --accent-foreground: 165 11% 12%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 155 15% 87%;
+    --input: 155 15% 87%;
+    --ring: 162 87% 25%;
+    --radius: 0.5rem;
+
+    /* --- Semantic Color Tokens (hex-based for clean readability) --- */
+    --cr-background:          #F7F9F7;
+    --cr-background-subtle:   #EFF4F1;
+    --cr-surface:             #FFFFFF;
+    --cr-surface-elevated:    #FFFFFF;
+    --cr-surface-hover:       #F2F6F3;
+    --cr-surface-selected:    #E8F2EC;
+
+    --cr-foreground:          #17211F;
+    --cr-foreground-secondary:#53615D;
+    --cr-foreground-muted:    #7B8984;
+    --cr-foreground-disabled: #A8B5B0;
+
+    --cr-border:              #DCE5E0;
+    --cr-border-strong:       #C8D5CE;
+
+    --cr-primary:             #087A5B;
+    --cr-primary-hover:       #06664C;
+    --cr-primary-active:      #054F3A;
+    --cr-primary-subtle:      rgba(8, 122, 91, 0.10);
+    --cr-primary-foreground:  #FFFFFF;
+
+    --cr-secondary:           #397BE8;
+    --cr-secondary-hover:     #2968D0;
+    --cr-secondary-subtle:    rgba(57, 123, 232, 0.10);
+
+    --cr-success:             #16a34a;
+    --cr-warning:             #d97706;
+    --cr-danger:              #dc2626;
+    --cr-info:                #0284c7;
+
+    --cr-favorite:            #e11d48;
+    --cr-link:                #087A5B;
+    --cr-focus-ring:          #087A5B;
+
+    /* --- Navigation --- */
+    --cr-nav-background:      #FFFFFF;
+    --cr-nav-foreground:      #17211F;
+    --cr-nav-muted:           #7B8984;
+    --cr-nav-active:          #087A5B;
+    --cr-nav-active-bg:       rgba(8, 122, 91, 0.08);
+    --cr-nav-border:          #DCE5E0;
+
+    /* --- Cards --- */
+    --cr-card-background:     #FFFFFF;
+    --cr-card-border:         #DCE5E0;
+    --cr-card-hover-border:   #A8CABC;
+    --cr-card-shadow:         0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --cr-card-hover-shadow:   0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.05);
+
+    /* --- Inputs --- */
+    --cr-input-background:    #FFFFFF;
+    --cr-input-border:        #C8D5CE;
+    --cr-input-focus-border:  #087A5B;
+    --cr-input-placeholder:   #A8B5B0;
+
+    /* --- Badges --- */
+    --cr-badge-background:    rgba(8, 122, 91, 0.10);
+    --cr-badge-foreground:    #087A5B;
+    --cr-badge-border:        rgba(8, 122, 91, 0.20);
+
+    /* --- Border Radius --- */
+    --cr-radius-xs:           2px;
+    --cr-radius-sm:           4px;
+    --cr-radius-md:           8px;
+    --cr-radius-lg:           12px;
+    --cr-radius-xl:           16px;
+    --cr-radius-2xl:          24px;
+
+    /* --- Spacing --- */
+    --cr-space-1:  4px;
+    --cr-space-2:  8px;
+    --cr-space-3:  12px;
+    --cr-space-4:  16px;
+    --cr-space-5:  20px;
+    --cr-space-6:  24px;
+    --cr-space-8:  32px;
+    --cr-space-10: 40px;
+    --cr-space-12: 48px;
+    --cr-space-16: 64px;
+
+    /* --- Typography --- */
+    --cr-font-family:          'Inter', system-ui, -apple-system, sans-serif;
+    --cr-font-size-xs:         11px;
+    --cr-font-size-sm:         13px;
+    --cr-font-size-base:       15px;
+    --cr-font-size-lg:         17px;
+    --cr-font-size-xl:         20px;
+    --cr-font-size-2xl:        24px;
+    --cr-font-size-3xl:        30px;
+
+    --cr-font-weight-normal:   400;
+    --cr-font-weight-medium:   500;
+    --cr-font-weight-semibold: 600;
+    --cr-font-weight-bold:     700;
+
+    --cr-line-height-tight:    1.25;
+    --cr-line-height-normal:   1.5;
+    --cr-line-height-relaxed:  1.75;
+
+    /* --- Shadows --- */
+    --cr-shadow-sm:  0 1px 2px rgba(0,0,0,0.05);
+    --cr-shadow-md:  0 2px 8px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+    --cr-shadow-lg:  0 8px 24px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+
+    /* --- Layout --- */
+    --cr-content-max-width: 1280px;
+    --cr-page-padding:      24px;
+    --cr-navbar-height:     64px;
+    --cr-card-gap:          20px;
+    --cr-section-gap:       48px;
+
+    /* --- Motion --- */
+    --cr-transition-fast:   120ms ease;
+    --cr-transition-normal: 200ms ease;
+
+    /* --- Hero (configurable branding) --- */
+    --cr-hero-overlay-light: linear-gradient(
+      105deg,
+      rgba(247,249,247,0.96) 0%,
+      rgba(247,249,247,0.85) 38%,
+      rgba(247,249,247,0.30) 70%,
+      rgba(247,249,247,0.00) 100%
+    );
+    --cr-hero-overlay-dark: linear-gradient(
+      105deg,
+      rgba(7,17,29,0.97) 0%,
+      rgba(7,17,29,0.85) 38%,
+      rgba(7,17,29,0.30) 70%,
+      rgba(7,17,29,0.00) 100%
+    );
+    /* Single token — switches automatically with .dark class */
+    --cr-hero-overlay: var(--cr-hero-overlay-light);
+
+    /* Configurable hero artwork — default none (falls back to gradient) */
+    --cr-hero-image-light: none;
+    --cr-hero-image-dark:  none;
+    --cr-hero-position-light: center;
+    --cr-hero-position-dark:  center;
+    --cr-hero-position:    var(--cr-hero-position-light);
+    /* Active hero image for current theme — switches with .dark */
+    --cr-hero-image: var(--cr-hero-image-light);
+
+    /* --- Hero layout tokens --- */
+    --cr-hero-min-height:   320px;
+
+    /* --- Hero text tokens (consume global tokens by default) --- */
+    --cr-hero-foreground:   var(--cr-foreground);
+    --cr-hero-muted:        var(--cr-foreground-muted);
+    --cr-hero-accent:       var(--cr-primary);
+
+    /* --- CTA card tokens --- */
+    --cr-cta-background:    rgba(255, 255, 255, 0.90);
+    --cr-cta-border:        rgba(8, 122, 91, 0.45);
+    --cr-cta-foreground:    #17211F;
+    --cr-cta-muted:         #53615D;
+    --cr-cta-radius:        var(--cr-radius-xl);
+    --cr-cta-shadow:        0 8px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08);
+    --cr-cta-icon-bg:       rgba(8, 122, 91, 0.12);
+    --cr-cta-icon-color:    #087A5B;
+    --cr-cta-button-bg:     var(--cr-primary);
+    --cr-cta-button-fg:     var(--cr-primary-foreground);
+
+    /* --- Hero stat tokens --- */
+    --cr-stat-icon-bg:      rgba(8, 122, 91, 0.12);
+    --cr-stat-icon-color:   #087A5B;
+  }
+
+  /* ── DARK THEME ───────────────────────────────────────────────────────────── */
+  .dark {
+    /* --- Shadcn-compat HSL tokens --- */
+    --background: 214 63% 7%;
+    --foreground: 220 30% 97%;
+    --card: 214 57% 10%;
+    --card-foreground: 220 30% 97%;
+    --popover: 214 57% 10%;
+    --popover-foreground: 220 30% 97%;
+    --primary: 257 95% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 100% 65%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 213 45% 16%;
+    --muted-foreground: 215 18% 55%;
+    --accent: 213 45% 16%;
+    --accent-foreground: 220 30% 97%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 220 30% 97%;
+    --border: 213 35% 22%;
+    --input: 213 35% 22%;
+    --ring: 257 95% 65%;
+
+    /* --- Semantic Color Tokens --- */
+    --cr-background:          #07111D;
+    --cr-background-subtle:   #0A1523;
+    --cr-surface:             #0D1928;
+    --cr-surface-elevated:    #122033;
+    --cr-surface-hover:       #16263A;
+    --cr-surface-selected:    #1A2E44;
+
+    --cr-foreground:          #F7F8FC;
+    --cr-foreground-secondary:#B6C0D0;
+    --cr-foreground-muted:    #7E8A9D;
+    --cr-foreground-disabled: #4A5568;
+
+    --cr-border:              #233249;
+    --cr-border-strong:       #344967;
+
+    --cr-primary:             #7C5CFC;
+    --cr-primary-hover:       #8D72FF;
+    --cr-primary-active:      #9D87FF;
+    --cr-primary-subtle:      rgba(124, 92, 252, 0.14);
+    --cr-primary-foreground:  #FFFFFF;
+
+    --cr-secondary:           #4F8CFF;
+    --cr-secondary-hover:     #6B9FFF;
+    --cr-secondary-subtle:    rgba(79, 140, 255, 0.12);
+
+    --cr-success:             #22c55e;
+    --cr-warning:             #f59e0b;
+    --cr-danger:              #f87171;
+    --cr-info:                #38bdf8;
+
+    --cr-favorite:            #fb7185;
+    --cr-link:                #7C5CFC;
+    --cr-focus-ring:          #7C5CFC;
+
+    /* --- Navigation --- */
+    --cr-nav-background:      #07111D;
+    --cr-nav-foreground:      #F7F8FC;
+    --cr-nav-muted:           #7E8A9D;
+    --cr-nav-active:          #7C5CFC;
+    --cr-nav-active-bg:       rgba(124, 92, 252, 0.12);
+    --cr-nav-border:          #233249;
+
+    /* --- Cards --- */
+    --cr-card-background:     #0D1928;
+    --cr-card-border:         #233249;
+    --cr-card-hover-border:   #4F6A8A;
+    --cr-card-shadow:         0 1px 3px rgba(0,0,0,0.30);
+    --cr-card-hover-shadow:   0 4px 16px rgba(0,0,0,0.40);
+
+    /* --- Inputs --- */
+    --cr-input-background:    #0D1928;
+    --cr-input-border:        #344967;
+    --cr-input-focus-border:  #7C5CFC;
+    --cr-input-placeholder:   #4A5568;
+
+    /* --- Badges --- */
+    --cr-badge-background:    rgba(124, 92, 252, 0.14);
+    --cr-badge-foreground:    #9D87FF;
+    --cr-badge-border:        rgba(124, 92, 252, 0.25);
+
+    /* --- Shadows --- */
+    --cr-shadow-sm:  0 1px 3px rgba(0,0,0,0.30);
+    --cr-shadow-md:  0 2px 12px rgba(0,0,0,0.40);
+    --cr-shadow-lg:  0 8px 32px rgba(0,0,0,0.50);
+
+    /* --- Hero --- */
+    --cr-hero-overlay:  var(--cr-hero-overlay-dark);
+    --cr-hero-image:    var(--cr-hero-image-dark);
+    --cr-hero-position: var(--cr-hero-position-dark);
+
+    /* --- Hero text tokens (dark) --- */
+    --cr-hero-foreground: var(--cr-foreground);
+    --cr-hero-muted:      var(--cr-foreground-muted);
+    --cr-hero-accent:     var(--cr-primary);
+
+    /* --- CTA card tokens (dark) --- */
+    --cr-cta-background:  rgba(10, 16, 32, 0.92);
+    --cr-cta-border:      rgba(124, 92, 252, 0.55);
+    --cr-cta-foreground:  #F7F8FC;
+    --cr-cta-muted:       #B6C0D0;
+    --cr-cta-shadow:      0 8px 40px rgba(124, 92, 252, 0.18), 0 2px 12px rgba(0, 0, 0, 0.40);
+    --cr-cta-icon-bg:     rgba(124, 92, 252, 0.18);
+    --cr-cta-icon-color:  #9D87FF;
+    --cr-cta-button-bg:   var(--cr-primary);
+    --cr-cta-button-fg:   var(--cr-primary-foreground);
+
+    /* --- Hero stat tokens (dark) --- */
+    --cr-stat-icon-bg:    rgba(124, 92, 252, 0.16);
+    --cr-stat-icon-color: #9D87FF;
+  }
+}
+
+/* ── Global base styles ───────────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    background-color: var(--cr-background);
+    color: var(--cr-foreground);
+    font-family: var(--cr-font-family);
+    font-size: var(--cr-font-size-base);
+    line-height: var(--cr-line-height-normal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── Utility classes built on semantic tokens ─────────────────────────────── */
+@layer utilities {
+  /* Surfaces */
+  .bg-cr-background        { background-color: var(--cr-background); }
+  .bg-cr-background-subtle { background-color: var(--cr-background-subtle); }
+  .bg-cr-surface           { background-color: var(--cr-surface); }
+  .bg-cr-surface-elevated  { background-color: var(--cr-surface-elevated); }
+  .bg-cr-surface-hover     { background-color: var(--cr-surface-hover); }
+  .bg-cr-surface-selected  { background-color: var(--cr-surface-selected); }
+  .bg-cr-primary-subtle    { background-color: var(--cr-primary-subtle); }
+  .bg-cr-secondary-subtle  { background-color: var(--cr-secondary-subtle); }
+
+  /* Text */
+  .text-cr-foreground           { color: var(--cr-foreground); }
+  .text-cr-foreground-secondary { color: var(--cr-foreground-secondary); }
+  .text-cr-foreground-muted     { color: var(--cr-foreground-muted); }
+  .text-cr-foreground-disabled  { color: var(--cr-foreground-disabled); }
+  .text-cr-primary              { color: var(--cr-primary); }
+  .text-cr-secondary            { color: var(--cr-secondary); }
+  .text-cr-favorite             { color: var(--cr-favorite); }
+  .text-cr-success              { color: var(--cr-success); }
+  .text-cr-warning              { color: var(--cr-warning); }
+  .text-cr-danger               { color: var(--cr-danger); }
+
+  /* Borders */
+  .border-cr           { border-color: var(--cr-border); }
+  .border-cr-strong    { border-color: var(--cr-border-strong); }
+  .border-cr-primary   { border-color: var(--cr-primary); }
+
+  /* Shapes */
+  .rounded-cr-xs  { border-radius: var(--cr-radius-xs); }
+  .rounded-cr-sm  { border-radius: var(--cr-radius-sm); }
+  .rounded-cr-md  { border-radius: var(--cr-radius-md); }
+  .rounded-cr-lg  { border-radius: var(--cr-radius-lg); }
+  .rounded-cr-xl  { border-radius: var(--cr-radius-xl); }
+
+  /* Shadows */
+  .shadow-cr-sm  { box-shadow: var(--cr-shadow-sm); }
+  .shadow-cr-md  { box-shadow: var(--cr-shadow-md); }
+  .shadow-cr-lg  { box-shadow: var(--cr-shadow-lg); }
+  .shadow-cr-card { box-shadow: var(--cr-card-shadow); }
+
+  /* Card component token class */
+  .cr-card {
+    background-color: var(--cr-card-background);
+    border: 1px solid var(--cr-card-border);
+    border-radius: var(--cr-radius-lg);
+    box-shadow: var(--cr-card-shadow);
+    transition: border-color var(--cr-transition-normal), box-shadow var(--cr-transition-normal);
+  }
+  .cr-card:hover {
+    border-color: var(--cr-card-hover-border);
+    box-shadow: var(--cr-card-hover-shadow);
+  }
+
+  /* Nav helpers */
+  .bg-cr-nav         { background-color: var(--cr-nav-background); }
+  .text-cr-nav       { color: var(--cr-nav-foreground); }
+  .text-cr-nav-muted { color: var(--cr-nav-muted); }
+  .border-cr-nav     { border-color: var(--cr-nav-border); }
+
+  /* Focus ring */
+  .focus-cr:focus-visible {
+    outline: 2px solid var(--cr-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Transition helpers */
+  .transition-cr-fast   { transition: all var(--cr-transition-fast); }
+  .transition-cr-normal { transition: all var(--cr-transition-normal); }
+}
+
+/* ── Component-layer overrides — make shadcn/ui primitives consume cr-tokens ── */
+@layer components {
+
+  /* ── Card ──────────────────────────────────────────────────────────────── */
+  .card-cr,
+  [data-slot="card"] {
+    background-color: var(--cr-card-background);
+    border-color: var(--cr-card-border);
+    border-radius: var(--cr-radius-lg);
+    box-shadow: var(--cr-card-shadow);
+    color: var(--cr-foreground);
+    transition:
+      border-color var(--cr-transition-normal),
+      box-shadow var(--cr-transition-normal);
+  }
+
+  /* ── Button ────────────────────────────────────────────────────────────── */
+  /* Primary */
+  .btn-cr-primary {
+    background-color: var(--cr-primary);
+    color: var(--cr-primary-foreground);
+    border-radius: var(--cr-radius-md);
+    font-weight: var(--cr-font-weight-semibold);
+    transition: background-color var(--cr-transition-fast);
+  }
+  .btn-cr-primary:hover {
+    background-color: var(--cr-primary-hover);
+  }
+  .btn-cr-primary:focus-visible {
+    outline: 2px solid var(--cr-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Outline */
+  .btn-cr-outline {
+    background-color: transparent;
+    border: 1px solid var(--cr-border-strong);
+    color: var(--cr-foreground);
+    border-radius: var(--cr-radius-md);
+    transition:
+      background-color var(--cr-transition-fast),
+      border-color var(--cr-transition-fast);
+  }
+  .btn-cr-outline:hover {
+    background-color: var(--cr-surface-hover);
+    border-color: var(--cr-border-strong);
+  }
+
+  /* Ghost */
+  .btn-cr-ghost {
+    background-color: transparent;
+    color: var(--cr-foreground-secondary);
+    border-radius: var(--cr-radius-md);
+    transition: background-color var(--cr-transition-fast), color var(--cr-transition-fast);
+  }
+  .btn-cr-ghost:hover {
+    background-color: var(--cr-surface-hover);
+    color: var(--cr-foreground);
+  }
+
+  /* ── Tabs ───────────────────────────────────────────────────────────────── */
+  .tabs-cr-list {
+    background-color: var(--cr-surface-hover);
+    border-radius: var(--cr-radius-md);
+    padding: 3px;
+  }
+  .tabs-cr-trigger {
+    border-radius: var(--cr-radius-sm);
+    color: var(--cr-foreground-muted);
+    font-size: var(--cr-font-size-sm);
+    font-weight: var(--cr-font-weight-medium);
+    transition:
+      background-color var(--cr-transition-fast),
+      color var(--cr-transition-fast);
+  }
+  .tabs-cr-trigger[data-state="active"] {
+    background-color: var(--cr-surface);
+    color: var(--cr-foreground);
+    box-shadow: var(--cr-shadow-sm);
+  }
+
+  /* ── Input ──────────────────────────────────────────────────────────────── */
+  .input-cr {
+    background-color: var(--cr-input-background);
+    border-color: var(--cr-input-border);
+    border-radius: var(--cr-radius-md);
+    color: var(--cr-foreground);
+    transition: border-color var(--cr-transition-fast);
+  }
+  .input-cr::placeholder {
+    color: var(--cr-input-placeholder);
+  }
+  .input-cr:focus-visible {
+    border-color: var(--cr-input-focus-border);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cr-primary) 20%, transparent);
+  }
+
+  /* ── Badge ──────────────────────────────────────────────────────────────── */
+  .badge-cr {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--cr-badge-background);
+    border: 1px solid var(--cr-badge-border);
+    color: var(--cr-badge-foreground);
+    border-radius: var(--cr-radius-xs);
+    padding: 2px 8px;
+    font-size: var(--cr-font-size-xs);
+    font-weight: var(--cr-font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Page layout helpers */
+  .page-container {
+    max-width: var(--cr-content-max-width);
+    margin-inline: auto;
+    padding-inline: var(--cr-page-padding);
+  }
+
+  .section-gap { margin-bottom: var(--cr-section-gap); }
+  .card-gap    { gap: var(--cr-card-gap); }
+}

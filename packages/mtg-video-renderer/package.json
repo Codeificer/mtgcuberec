@@ -1,0 +1,21 @@
+{
+  "name": "@repo/mtg-video-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Node and FFmpeg renderer for shared MTG video compositions",
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "require": "./dist/index.js"
+    }
+  },
+  "scripts": { "build": "tsc -p tsconfig.build.json", "type-check": "tsc --noEmit", "test": "node --import tsx --test tests/*.test.ts" },
+  "dependencies": {
+    "@repo/mtg-video": "*",
+    "@repo/object-storage": "*"
+  },
+  "devDependencies": { "@types/node": "^20.11.17", "tsx": "^4.7.1", "typescript": "^5.3.3" }
+}

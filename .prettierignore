@@ -1,0 +1,6 @@
+# MTG Monorepo
+node_modules
+.turbo
+dist
+.next
+*.tsbuildinfo

@@ -1,0 +1,21 @@
+{
+  "name": "@repo/marketplace-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Server-only signed client for the TCGRec marketplace service",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "type-check": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": { "@repo/marketplace-contracts": "*" },
+  "devDependencies": {
+    "@repo/typescript-config": "*",
+    "@types/node": "^20.11.17",
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  }
+}

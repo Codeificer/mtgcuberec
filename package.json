@@ -1,0 +1,44 @@
+{
+  "name": "core-rec-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "workers/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "job-stats": "bash scripts/job-stats.sh && tail -30 scripts/mtg-job-stats.log",
+    "rebuild-edge-indexes": "docker exec mtgcuberec-mtg-postgres psql -U mtg -d mtg_analysis -c 'CREATE INDEX CONCURRENTLY IF NOT EXISTS \"replacement_edges_sourceOracleId_replacementScore_idx\" ON replacement_edges (\"sourceOracleId\", \"replacementScore\");' -c 'CREATE INDEX CONCURRENTLY IF NOT EXISTS \"replacement_edges_sourceOracleId_sameColorScore_idx\" ON replacement_edges (\"sourceOracleId\", \"sameColorScore\");' -c 'CREATE INDEX CONCURRENTLY IF NOT EXISTS \"replacement_edges_sourceOracleId_crossColorScore_idx\" ON replacement_edges (\"sourceOracleId\", \"crossColorScore\");' -c 'CREATE INDEX CONCURRENTLY IF NOT EXISTS \"replacement_edges_classification_idx\" ON replacement_edges (classification);'",
+    "dev:services": "bash scripts/start-dev-services.sh",
+    "dev:all": "node scripts/run-development.mjs all",
+    "dev:shop": "node scripts/run-development.mjs shop",
+    "dev": "node scripts/run-development.mjs full",
+    "dev:https": "node scripts/run-development.mjs full --https",
+    "dev:all:https": "node scripts/run-development.mjs all --https",
+    "dev:shop:https": "node scripts/run-development.mjs shop --https",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check",
+    "test": "node --test scripts/run-development.test.mjs scripts/env-file.test.mjs && turbo run test",
+    "test:core-rec": "npm run test:quality -w mtg-main",
+    "test:tcg-admin": "npm test -w tcg-admin && npm run type-check -w tcg-admin && npm run build -w tcg-admin",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .prettierignore",
+    "db:generate": "prisma generate --schema=packages/mtg-db/prisma/schema.prisma",
+    "db:push": "MTG_DATABASE_URL=$MTG_DATABASE_URL prisma db push --schema=packages/mtg-db/prisma/schema.prisma",
+    "seed:modifier-suites": "node scripts/create-core-taxonomy-modifier-suites.mjs",
+    "seed:auto-deck-suites": "node scripts/create-core-taxonomy-auto-deck-suites.mjs",
+    "seed:precon-upgrades": "node scripts/create-precon-upgrade-suites.mjs",
+    "seed:marketplace-samples": "node scripts/seed-marketplace-samples.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.2.5",
+    "turbo": "^2.3.3",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "packageManager": "npm@10.0.0"
+}
