@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import { ArrowRight, Compass, Gem, Radar } from 'lucide-react';
+import { cards } from '@/lib/site-data';
+export const metadata = { title: 'Discover' };
+export default function DiscoverPage() { const picks = cards.filter((card) => card.score >= 92).slice(0, 6); return <><section className="page-hero"><div className="shell"><p className="eyebrow eyebrow--mint">Discovery feed</p><h1>Meet your next favorite card.</h1><p>A cross-game sample feed for high-fit staples, role-players, and overlooked options.</p></div></section><section className="content-section"><div className="shell"><div className="interior-grid">{picks.map((card, index) => <article className="info-card" key={card.name}>{index % 3 === 0 ? <Compass /> : index % 3 === 1 ? <Gem /> : <Radar />}<p className="eyebrow" style={{ color: card.accent }}>{card.game} · {card.role}</p><h2>{card.name}</h2><p>{card.type} · Fit score {card.score}. A strong candidate to explore when this role matters to your plan.</p><Link href={`/cards?q=${encodeURIComponent(card.name)}`} className="eyebrow" style={{ display: 'inline-flex', marginTop: 22, color: '#129d88' }}>View card <ArrowRight size={13} /></Link></article>)}</div></div></section></>; }
+

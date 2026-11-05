@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, LifeBuoy, Search } from "lucide-react";
+import { getHelpCategory, helpArticles, helpCategories, searchHelpArticles } from "@/lib/help-center";
+
+export const metadata: Metadata = { title: "TCGRec Help Center", description: "Help with TCGRec orders, shipping, returns, buying, selling, accounts, and privacy." };
+
+export default function HelpCenterPage({ searchParams }: { searchParams?: { q?: string } }) {
+  const query = typeof searchParams?.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
+  const results = query ? searchHelpArticles(query) : [];
+  const popular = helpArticles.filter((article) => ["shipping-rates-and-destinations", "returns-cancellations-and-refunds", "card-condition-guide", "create-an-accurate-card-listing", "passwordless-sign-in"].includes(article.slug));
+  return <>
+    <section className="page-hero help-hero"><div className="shell"><p className="eyebrow eyebrow--mint">Help center</p><h1>How can we help?</h1><p>Find current guidance for buying, selling, shipping, account access, and marketplace support.</p><form className="help-search" action="/help" role="search"><Search aria-hidden="true" /><label className="sr-only" htmlFor="help-search">Search help articles</label><input id="help-search" name="q" defaultValue={query} placeholder="Search orders, returns, condition, selling…" maxLength={100} /><button className="button">Search help</button></form></div></section>
+    <section className="content-section content-section--tint"><div className="shell help-shell">
+      {query ? <section aria-labelledby="help-results-heading"><div className="section-heading"><div><p className="eyebrow">Search results</p><h2 id="help-results-heading">{results.length} result{results.length === 1 ? "" : "s"} for “{query}”</h2></div><Link href="/help">Clear search</Link></div>{results.length ? <div className="help-article-list">{results.map((article) => <Link href={`/help/${article.category}/${article.slug}`} key={article.slug}><span><small>{getHelpCategory(article.category)?.title}</small><strong>{article.title}</strong><p>{article.summary}</p></span><ArrowRight aria-hidden="true" /></Link>)}</div> : <div className="empty-state"><LifeBuoy /><h2>No help article matched</h2><p>Try fewer words or contact support with the details of what happened.</p><Link className="button button--small" href="/contact">Contact support</Link></div>}</section> : <><section aria-labelledby="help-categories-heading"><div className="section-heading"><div><p className="eyebrow">Browse by topic</p><h2 id="help-categories-heading">Start with the job you need to finish</h2></div></div><div className="help-category-grid">{helpCategories.map((category) => <Link href={`/help/${category.slug}`} key={category.slug}><LifeBuoy aria-hidden="true" /><h3>{category.title}</h3><p>{category.description}</p><span>Browse {helpArticles.filter((article) => article.category === category.slug).length} articles <ArrowRight size={15} /></span></Link>)}</div></section><section className="help-popular" aria-labelledby="popular-help-heading"><div className="section-heading"><div><p className="eyebrow">Popular guidance</p><h2 id="popular-help-heading">Answers people need first</h2></div></div><div className="help-article-list">{popular.map((article) => <Link href={`/help/${article.category}/${article.slug}`} key={article.slug}><span><small>{getHelpCategory(article.category)?.title}</small><strong>{article.title}</strong><p>{article.summary}</p></span><ArrowRight aria-hidden="true" /></Link>)}</div></section></>}
+      <aside className="help-contact"><div><p className="eyebrow">Still need help?</p><h2>Send the details to TCGRec support.</h2><p>Include an order number when relevant, but never send passwords, one-time codes, or payment details.</p></div><Link className="button" href="/contact">Contact support</Link></aside>
+    </div></section>
+  </>;
+}

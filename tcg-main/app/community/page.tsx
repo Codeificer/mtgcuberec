@@ -1,0 +1,4 @@
+import { MessageCircle, Share2, Trophy } from 'lucide-react';
+export const metadata = { title: 'Community' };
+export default function CommunityPage() { return <><section className="page-hero"><div className="shell"><p className="eyebrow eyebrow--mint">Play together</p><h1>Better decks start with better conversations.</h1><p>Share ideas across games, compare build paths, and celebrate the clever card that made the whole list click.</p></div></section><section className="content-section"><div className="shell interior-grid"><article className="info-card"><MessageCircle /><h2>Discuss</h2><p>Trade matchup notes and ask focused deck-building questions.</p></article><article className="info-card"><Share2 /><h2>Share</h2><p>Turn a deck idea into a clean link for your playgroup.</p></article><article className="info-card"><Trophy /><h2>Celebrate</h2><p>Highlight smart brews, useful discoveries, and memorable wins.</p></article></div></section></>; }
+

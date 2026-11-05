@@ -1,0 +1,236 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 1440 680"
+  preserveAspectRatio="xMidYMid slice"
+>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".55">
+      <stop stop-color="#031116"/>
+      <stop offset=".58" stop-color="#071a21"/>
+      <stop offset="1" stop-color="#102e38"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#65dfcc" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#65dfcc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#173c45"/>
+      <stop offset=".52" stop-color="#0a242d"/>
+      <stop offset="1" stop-color="#05151c"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#72e6d1" stop-opacity=".7"/>
+      <stop offset=".45" stop-color="#235969" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#67dcc7" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="veil">
+      <stop stop-color="#031116"/>
+      <stop offset=".40" stop-color="#031116" stop-opacity=".97"/>
+      <stop offset=".67" stop-color="#031116" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#031116" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+    <!-- Trading card face -->
+    <g id="card">
+      <rect
+        width="190"
+        height="275"
+        rx="15"
+        fill="url(#face)"
+        stroke="url(#foil)"
+        stroke-width="2.5"
+      />
+      <rect
+        x="12"
+        y="12"
+        width="166"
+        height="251"
+        rx="8"
+        fill="none"
+        stroke="#6ce3cf"
+        stroke-opacity=".23"
+      />
+      <rect
+        x="24"
+        y="26"
+        width="142"
+        height="155"
+        rx="6"
+        fill="#10343e"
+        stroke="#7ce5d4"
+        stroke-opacity=".2"
+      />
+      <path
+        d="M24 140 65 92 92 120 129 65 166 120V181H24Z"
+        fill="#276673"
+        opacity=".52"
+      />
+      <path
+        d="M24 166 71 120 101 145 144 94 166 130V181H24Z"
+        fill="#65d9c9"
+        opacity=".17"
+      />
+      <circle
+        cx="96"
+        cy="90"
+        r="25"
+        fill="#71e4d0"
+        opacity=".17"
+      />
+      <path
+        d="M25 204H153M25 220H130M25 236H145"
+        stroke="#7de5d3"
+        stroke-opacity=".29"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <circle
+        cx="156"
+        cy="235"
+        r="9"
+        fill="#68deca"
+        opacity=".7"
+      />
+    </g>
+    <!-- Trading card back -->
+    <g id="back">
+      <rect
+        width="190"
+        height="275"
+        rx="15"
+        fill="#061a22"
+        stroke="#5bd6c4"
+        stroke-opacity=".55"
+        stroke-width="3"
+      />
+      <rect
+        x="12"
+        y="12"
+        width="166"
+        height="251"
+        rx="8"
+        fill="none"
+        stroke="#5bd6c4"
+        stroke-opacity=".3"
+      />
+      <circle
+        cx="95"
+        cy="137"
+        r="64"
+        fill="none"
+        stroke="#52cbb9"
+        stroke-opacity=".48"
+        stroke-width="3"
+      />
+      <circle
+        cx="95"
+        cy="137"
+        r="43"
+        fill="none"
+        stroke="#52cbb9"
+        stroke-opacity=".3"
+      />
+      <path
+        d="M95 102 130 137 95 172 60 137Z"
+        fill="#55cbb9"
+        opacity=".25"
+      />
+      <circle
+        cx="95"
+        cy="137"
+        r="12"
+        fill="#67dfcb"
+        opacity=".75"
+      />
+    </g>
+  </defs>
+  <!-- Base background -->
+  <rect
+    width="1440"
+    height="680"
+    fill="url(#bg)"
+  />
+  <!-- Ambient lighting -->
+  <ellipse
+    cx="1120"
+    cy="370"
+    rx="480"
+    ry="370"
+    fill="url(#aura)"
+  />
+  <!-- Background trading cards -->
+  <g
+    opacity=".24"
+    transform="translate(825 105) rotate(-23 95 137)"
+  >
+    <use href="#back"/>
+  </g>
+  <g
+    opacity=".34"
+    transform="translate(1320 78) rotate(22 95 137)"
+  >
+    <use href="#back"/>
+  </g>
+  <!-- Main trading card arrangement -->
+  <g
+    transform="translate(930 200) rotate(-22 95 137)"
+    opacity=".76"
+  >
+    <use href="#back"/>
+  </g>
+  <g
+    transform="translate(1150 150) rotate(20 95 137)"
+    opacity=".87"
+  >
+    <use href="#card"/>
+  </g>
+  <g
+    transform="translate(1020 175) rotate(-2 95 137)"
+  >
+    <use href="#card"/>
+  </g>
+  <!-- Smaller floating cards -->
+  <g
+    transform="translate(1290 440) rotate(17 48 69) scale(.52)"
+    opacity=".72"
+  >
+    <use href="#back"/>
+  </g>
+  <g
+    transform="translate(870 465) rotate(-17 48 69) scale(.48)"
+    opacity=".58"
+  >
+    <use href="#card"/>
+  </g>
+  <!-- Decorative connecting lines -->
+  <path
+    d="M770 570Q1060 660 1380 430"
+    fill="none"
+    stroke="#64ddc8"
+    stroke-opacity=".28"
+    stroke-width="1.5"
+    stroke-dasharray="5 12"
+  />
+  <path
+    d="M825 130Q1100 -5 1410 185"
+    fill="none"
+    stroke="#64ddc8"
+    stroke-opacity=".16"
+    stroke-width="1.5"
+  />
+  <!-- Small accent particles -->
+  <g fill="#6ce3cf">
+    <circle cx="910" cy="105" r="3" opacity=".6"/>
+    <circle cx="1340" cy="400" r="4" opacity=".65"/>
+    <circle cx="1230" cy="585" r="3" opacity=".55"/>
+    <circle cx="825" cy="540" r="2" opacity=".7"/>
+  </g>
+  <!-- Left-side readability gradient -->
+  <rect
+    width="1440"
+    height="680"
+    fill="url(#veil)"
+  />
+</svg>

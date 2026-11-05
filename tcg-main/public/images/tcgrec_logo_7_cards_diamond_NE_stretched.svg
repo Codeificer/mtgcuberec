@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="470" viewBox="65 70 1510 470" role="img" aria-labelledby="title desc">
+<title id="title">TCGREC logo — seven-card rounded trading card deck</title><desc id="desc">Seven rounded rectangular cards in the TCGRec mint and teal palette, stacked with pale separation and a white four-point sparkle.</desc>
+<defs><path id="deck-card" d="M 112 193 C 112 185 118 181 129 176 L 349 94 C 361 89 370 89 382 95 L 540 164 C 556 171 564 176 560 184 C 558 190 551 194 539 199 L 327 290 C 315 295 306 295 294 289 L 126 211 C 116 206 112 201 112 193 Z"/></defs>
+<use href="#deck-card" transform="translate(0 144)" fill="#75e5cb" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" transform="translate(0 120)" fill="#5dd7bd" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" transform="translate(0 96)" fill="#43c8ae" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" transform="translate(0 72)" fill="#2cb79e" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" transform="translate(0 48)" fill="#129d88" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" transform="translate(0 24)" fill="#0a7867" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<use href="#deck-card" fill="#07151b" stroke="#d6faf1" stroke-width="5.5" stroke-linejoin="round"/>
+<path d="M 141 193 C 141 187 146 184 153 181 L 354 110 C 365 106 371 106 381 111 L 517 171 C 526 175 531 179 525 184 C 523 187 518 189 512 192 L 323 270 C 314 274 307 274 299 270 L 152 202 C 144 198 141 196 141 193 Z" fill="none" stroke="#f7fffd" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 307 157 Q 332 179 388 169 Q 348 190 359 225 Q 333 202 278 213 Q 318 191 307 157 Z" transform="matrix(1.43103448 -0.17241379 -0.17241379 1.06896552 -110.60344828 44.24137931)" fill="white"/>
+<path d="M10 1493H1386V1202H891V0H506V1202H10Z" transform="translate(600.00 362) scale(0.103027 -0.103027)" fill="#f7fffd"/>
+<path d="M1372 82Q1266 27 1151.0 -1.0Q1036 -29 911 -29Q538 -29 320.0 179.5Q102 388 102 745Q102 1103 320.0 1311.5Q538 1520 911 1520Q1036 1520 1151.0 1492.0Q1266 1464 1372 1409V1100Q1265 1173 1161.0 1207.0Q1057 1241 942 1241Q736 1241 618.0 1109.0Q500 977 500 745Q500 514 618.0 382.0Q736 250 942 250Q1057 250 1161.0 284.0Q1265 318 1372 391Z" transform="translate(733.93 362) scale(0.103027 -0.103027)" fill="#f7fffd"/>
+<path d="M1530 111Q1386 41 1231.0 6.0Q1076 -29 911 -29Q538 -29 320.0 179.5Q102 388 102 745Q102 1106 324.0 1313.0Q546 1520 932 1520Q1081 1520 1217.5 1492.0Q1354 1464 1475 1409V1100Q1350 1171 1226.5 1206.0Q1103 1241 979 1241Q749 1241 624.5 1112.5Q500 984 500 745Q500 508 620.0 379.0Q740 250 961 250Q1021 250 1072.5 257.5Q1124 265 1165 281V571H930V829H1530Z" transform="translate(878.78 362) scale(0.103027 -0.103027)" fill="#f7fffd"/>
+<path d="M735 831Q856 831 908.5 876.0Q961 921 961 1024Q961 1126 908.5 1170.0Q856 1214 735 1214H573V831ZM573 565V0H188V1493H776Q1071 1493 1208.5 1394.0Q1346 1295 1346 1081Q1346 933 1274.5 838.0Q1203 743 1059 698Q1138 680 1200.5 616.5Q1263 553 1327 424L1536 0H1126L944 371Q889 483 832.5 524.0Q776 565 682 565Z" transform="translate(1041.97 362) scale(0.103027 -0.103027)" fill="#129d88"/>
+<path d="M188 1493H1227V1202H573V924H1188V633H573V291H1249V0H188Z" transform="translate(1194.44 362) scale(0.103027 -0.103027)" fill="#43c8ae"/>
+<path d="M1372 82Q1266 27 1151.0 -1.0Q1036 -29 911 -29Q538 -29 320.0 179.5Q102 388 102 745Q102 1103 320.0 1311.5Q538 1520 911 1520Q1036 1520 1151.0 1492.0Q1266 1464 1372 1409V1100Q1265 1173 1161.0 1207.0Q1057 1241 942 1241Q736 1241 618.0 1109.0Q500 977 500 745Q500 514 618.0 382.0Q736 250 942 250Q1057 250 1161.0 284.0Q1265 318 1372 391Z" transform="translate(1328.58 362) scale(0.103027 -0.103027)" fill="#75e5cb"/>
+</svg>
