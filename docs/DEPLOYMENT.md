@@ -100,12 +100,18 @@ Managed via `mtg-main/docker-compose.yml`:
 | `mtgcuberec-pgadmin`         | `dpage/pgadmin4:latest`  | DB admin UI                         | 5050       |
 
 The `mtg-postgres-anon` volume is an external Docker volume (must be created separately before first run).
+Before using the standalone `npm run docker:pgadmin` helper, copy
+`mtg-main/pgadmin.env.example` to the ignored `mtg-main/pgadmin.env` file and
+`mtg-main/pgadmin-connections.example` to the ignored
+`mtg-main/pgadmin-connections`
+file, then replace their placeholder passwords.
 
 ---
 
 ## Environment Variables
 
-All required vars are templated in `apps/core-rec/.env.example`. Copy to `apps/core-rec/.env.local` for local dev.
+All required vars are templated in `mtg-main/.env.example`. Copy it to
+`mtg-main/.env` for local development.
 
 ### Required for core-rec
 

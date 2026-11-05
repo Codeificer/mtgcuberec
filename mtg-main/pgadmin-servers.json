@@ -1,0 +1,34 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "mtgcuberec (app DB)",
+      "Group": "MTG Cube Rec",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "mtgcuberec",
+      "Username": "mtgcuberec",
+      "SSLMode": "prefer",
+      "PassFile": "/var/lib/pgadmin/connection-auth"
+    },
+    "2": {
+      "Name": "mtg_analysis (vector DB)",
+      "Group": "MTG Cube Rec",
+      "Host": "mtg-postgres",
+      "Port": 5432,
+      "MaintenanceDB": "mtg_analysis",
+      "Username": "mtg",
+      "SSLMode": "prefer",
+      "PassFile": "/var/lib/pgadmin/connection-auth"
+    },
+    "3": {
+      "Name": "plunk (email DB)",
+      "Group": "MTG Cube Rec",
+      "Host": "plunk-postgres",
+      "Port": 5432,
+      "MaintenanceDB": "plunk",
+      "Username": "plunk",
+      "SSLMode": "prefer",
+      "PassFile": "/var/lib/pgadmin/connection-auth"
+    }
+  }
+}

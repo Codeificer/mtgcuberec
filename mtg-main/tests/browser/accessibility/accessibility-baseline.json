@@ -1,0 +1,264 @@
+{
+  "/": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 45
+    }
+  },
+  "/achievements": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 11
+    }
+  },
+  "/audit": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 12
+    }
+  },
+  "/auth/signin": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/auth/verify": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/cards/popularity": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/cards/sets": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/cards/stats": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 2
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/community": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/compare": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/contact": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/decks": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/discover": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 2
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 15
+    }
+  },
+  "/donate": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 18
+    }
+  },
+  "/favorites": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/feature-request": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/feed": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 2
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 11
+    }
+  },
+  "/leagues": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/leagues/new": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 2
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/learn": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/magic-the-gathering": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/my-cubes": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 2
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 12
+    }
+  },
+  "/notifications": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 1
+    },
+    "document-title": {
+      "impact": "serious",
+      "nodes": 1
+    }
+  },
+  "/p1p1": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 12
+    }
+  },
+  "/packages": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 131
+    },
+    "link-name": {
+      "impact": "serious",
+      "nodes": 97
+    }
+  },
+  "/profile/analytics": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/profile/collection": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/search": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/settings": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/settings/appearance": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 25
+    }
+  },
+  "/shorts": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    }
+  },
+  "/shorts/create": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  },
+  "/themes": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 31
+    }
+  },
+  "/tournaments": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/tournaments/new": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 4
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 8
+    },
+    "label": {
+      "impact": "critical",
+      "nodes": 1
+    }
+  },
+  "/users": {
+    "button-name": {
+      "impact": "critical",
+      "nodes": 1
+    },
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 10
+    }
+  },
+  "/wishlists": {
+    "color-contrast": {
+      "impact": "serious",
+      "nodes": 9
+    }
+  }
+}

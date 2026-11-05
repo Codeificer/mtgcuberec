@@ -17,6 +17,9 @@ coverage
 
 # Local diagnostic output.
 failed-prompts.json
+pgadmin.env
+pgadmin-pgpass
+pgadmin-connections
 apps/medusa-backend/.medusa
 apps/medusa-backend/uploads
 tcg-main/.next

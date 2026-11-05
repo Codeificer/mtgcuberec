@@ -1,0 +1,3 @@
+postgres:5432:mtgcuberec:mtgcuberec:replace-with-core-db-password
+mtg-postgres:5432:mtg_analysis:mtg:replace-with-analysis-db-password
+plunk-postgres:5432:plunk:plunk:replace-with-plunk-db-password

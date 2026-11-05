@@ -1,0 +1,153 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: mtgcuberec-postgres
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: mtgcuberec
+      POSTGRES_PASSWORD: mtgcuberec_dev_password
+      POSTGRES_DB: mtgcuberec
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mtgcuberec']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: mtgcuberec-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mtg-postgres:
+    image: pgvector/pgvector:pg15
+    container_name: mtgcuberec-mtg-postgres
+    restart: unless-stopped
+    shm_size: '256mb'
+    ports:
+      - '5433:5432'
+    command: >
+      postgres
+      -c max_connections=100
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+      -c wal_buffers=8MB
+      -c checkpoint_completion_target=0.9
+      -c max_worker_processes=4
+      -c max_parallel_workers=4
+    environment:
+      POSTGRES_USER: mtg
+      POSTGRES_PASSWORD: mtgpass
+      POSTGRES_DB: mtg_analysis
+    volumes:
+      - mtg-postgres-anon:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mtg']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  medusa-postgres:
+    image: postgres:15-alpine
+    container_name: mtgcuberec-medusa-postgres
+    restart: unless-stopped
+    ports:
+      - '5434:5432'
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: medusa_dev_password
+      POSTGRES_DB: medusa
+    volumes:
+      - medusa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U medusa -d medusa']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  plunk-postgres:
+    image: postgres:15-alpine
+    container_name: mtgcuberec-plunk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: plunk
+      POSTGRES_PASSWORD: plunk_dev_password
+      POSTGRES_DB: plunk
+    volumes:
+      - plunk_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U plunk']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  plunk:
+    image: driaug/plunk:latest
+    container_name: mtgcuberec-plunk
+    restart: unless-stopped
+    ports:
+      - '8080:5000' # dashboard (Next.js)
+      - '8081:4000' # API on a safe browser port
+    environment:
+      DATABASE_URL: 'postgresql://plunk:plunk_dev_password@plunk-postgres:5432/plunk'
+      REDIS_URL: 'redis://redis:6379/1'
+      SECRET_KEY: 'change-me-in-production-min-32-chars!!'
+      JWT_SECRET: 'change-me-in-production-min-32-chars!!'
+      DISABLE_SIGNUPS: 'false'
+      API_URI: 'http://localhost:8081'
+      APP_URI: 'http://localhost:8080'
+      AWS_REGION: 'us-east-1'
+      AWS_ACCESS_KEY_ID: '${PLUNK_AWS_ACCESS_KEY_ID}'
+      AWS_SECRET_ACCESS_KEY: '${PLUNK_AWS_SECRET_ACCESS_KEY}'
+      AWS_SES_CONFIGURATION_SET: 'plunk'
+    depends_on:
+      - plunk-postgres
+      - redis
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: mtgcuberec-pgadmin
+    restart: unless-stopped
+    ports:
+      - '5050:80'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@local.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      - postgres
+      - mtg-postgres
+      - plunk-postgres
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  medusa_postgres_data:
+    driver: local
+  plunk_postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  mtg-postgres-anon:
+    external: true
+    name: "94bead34ce1b40e5ac255d157ae88b9c3ae5081a68619d8b72651acc6e8e6b8d"
